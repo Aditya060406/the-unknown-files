@@ -85,17 +85,17 @@ export default function EvidenceRoom({
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: idx * 0.04 }}
-              className="intel-panel group flex flex-col overflow-hidden rounded-xl border border-slate-800 transition hover:border-red-500/50"
+              className="intel-panel group flex flex-col overflow-hidden rounded-xl border border-slate-800 transition-colors duration-150 hover:border-red-500/45"
             >
               {/* Thumbnail header */}
               <div className="relative h-40 w-full overflow-hidden bg-slate-950">
                 <img
                   src={item.previewImage}
                   alt={item.title}
-                  className="h-full w-full object-cover opacity-65 transition duration-500 group-hover:scale-105 group-hover:opacity-85"
+                  className="h-full w-full object-cover opacity-70 transition-opacity duration-200 group-hover:opacity-85"
                 />
                 {item.code !== 'E-07' && <EvidenceHoloOverlay code={item.code} />}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#05080a] via-[#05080a]/35 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#090c10] via-[#090c10]/30 to-transparent" />
 
                 <div className="absolute top-3 left-3 flex items-center gap-2">
                   <span className="rounded border border-red-500/50 bg-black/80 px-2.5 py-1 font-mono-tech text-xs font-bold text-red-400">

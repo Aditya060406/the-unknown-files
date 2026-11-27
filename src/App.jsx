@@ -252,11 +252,11 @@ export default function App() {
       }`}
     >
       <ParticleField />
-      <div className="scanlines pointer-events-none fixed inset-0 z-10 opacity-15" />
+      <div className="scanlines pointer-events-none fixed inset-0 z-10 opacity-10" />
 
       {/* Clean Adaptive Header */}
       <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#090b0f]/95 backdrop-blur-md">
-        <div className="tv-container mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6">
+        <div className="tv-container mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-700 bg-[#11151c]">
               <Shield className="h-4 w-4 text-emerald-400" />
@@ -290,7 +290,7 @@ export default function App() {
             <div className="hidden items-center gap-2 rounded-md border border-slate-800 bg-[#0d1016] px-3 py-1.5 font-mono-tech text-[11px] xl:flex">
               <span
                 className={`h-2 w-2 rounded-full ${
-                  evaluationResult ? 'bg-emerald-400' : 'bg-red-500 animate-pulse'
+                  evaluationResult ? 'bg-emerald-400' : 'bg-red-500'
                 }`}
               />
               <span className="text-slate-300">

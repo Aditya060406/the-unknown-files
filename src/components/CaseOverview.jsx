@@ -201,14 +201,14 @@ export default function CaseOverview({
                   soundEngine.playClick();
                   onNavigate(card.id);
                 }}
-                className={`intel-panel group flex flex-col justify-between rounded-lg border p-5 text-left transition duration-150 hover:-translate-y-0.5 cursor-pointer ${card.accent}`}
+                className={`intel-panel group flex flex-col justify-between rounded-lg border p-5 text-left transition-colors duration-150 hover:bg-[#11151d] cursor-pointer ${card.accent}`}
               >
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="font-mono-tech text-[11px] text-slate-500">
                       #{card.code}
                     </span>
-                    <Icon className="h-4 w-4 text-slate-400 transition group-hover:text-emerald-400" />
+                    <Icon className="h-4 w-4 text-slate-400 transition-colors group-hover:text-emerald-400" />
                   </div>
                   <h4 className="mt-3.5 font-display text-base font-semibold text-slate-100">
                     {card.title}
@@ -220,7 +220,7 @@ export default function CaseOverview({
 
                 <div className="mt-5 flex items-center justify-between border-t border-slate-800/80 pt-3 font-mono-tech text-[11px] text-slate-400 group-hover:text-slate-100">
                   <span>Open</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-colors" />
                 </div>
               </motion.button>
             );

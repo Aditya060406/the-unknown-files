@@ -58,14 +58,14 @@ export default function SuspectProfiles({ isMobile = false }) {
                   setSelectedId(person.id);
                   if (isMobile) setMobileDetailOpen(true);
                 }}
-                className={`w-full rounded-xl border p-4 text-left transition cursor-pointer ${
+                className={`w-full rounded-xl border p-4 text-left transition-colors duration-150 cursor-pointer ${
                   isActive
-                    ? 'border-amber-500/70 bg-amber-950/20 shadow-[0_0_24px_rgba(245,158,11,0.12)]'
+                    ? 'border-emerald-500/60 bg-emerald-950/20'
                     : 'intel-panel border-slate-800 hover:border-slate-600'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-tech text-xs font-semibold text-amber-400">
+                  <span className="font-mono-tech text-xs font-semibold text-emerald-400">
                     {person.badgeId}
                   </span>
                   <span className="font-mono-tech text-[10px] text-slate-400">

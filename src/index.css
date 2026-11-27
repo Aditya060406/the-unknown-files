@@ -83,71 +83,64 @@ textarea:focus-visible {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
-/* Subtle CRT / optical scanlines */
+/* Subtle optical scanlines */
 .scanlines {
   background: linear-gradient(
     to bottom,
     rgba(255, 255, 255, 0),
     rgba(255, 255, 255, 0) 50%,
-    rgba(0, 0, 0, 0.2) 50%,
-    rgba(0, 0, 0, 0.2)
+    rgba(0, 0, 0, 0.14) 50%,
+    rgba(0, 0, 0, 0.14)
   );
   background-size: 100% 4px;
 }
 
-/* Fine film grain */
+/* Fine low-contrast film grain */
 .film-grain {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 0);
   background-size: 3px 3px;
-  animation: grainShift 0.6s steps(4) infinite;
-}
-
-@keyframes grainShift {
-  0% { transform: translate(0, 0); }
-  25% { transform: translate(-1px, 1px); }
-  50% { transform: translate(1px, -1px); }
-  75% { transform: translate(-1px, -1px); }
-  100% { transform: translate(0, 0); }
 }
 
 @keyframes scanSweep {
   0% { transform: translateY(-100%); opacity: 0; }
-  20% { opacity: 0.28; }
-  80% { opacity: 0.28; }
+  20% { opacity: 0.16; }
+  80% { opacity: 0.16; }
   100% { transform: translateY(100vh); opacity: 0; }
 }
 
 .scan-beam {
-  animation: scanSweep 8s linear infinite;
+  animation: scanSweep 9s linear infinite;
 }
 
 @keyframes dimensionalGlitch {
-  0%, 93%, 100% { transform: translate(0, 0); filter: none; }
-  94% { transform: translate(-1.5px, 0.5px); filter: drop-shadow(1px 0 #10b981); }
-  96% { transform: translate(1.5px, -0.5px); filter: drop-shadow(-1px 0 #dc2626); }
+  0%, 94%, 100% { transform: translate(0, 0); }
+  95% { transform: translate(-1px, 0); }
+  97% { transform: translate(1px, 0); }
 }
 
 .glitch-text {
-  animation: dimensionalGlitch 5s infinite;
+  animation: dimensionalGlitch 6s infinite;
 }
 
-/* Grounded tactile dossier surface */
+/* Clean restrained dossier surface */
 .intel-panel {
   background: #0d1015;
   border: 1px solid rgba(148, 163, 184, 0.16);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
+/* Subtle emerald accent border for primary focal dossiers */
 .sovereign-panel {
-  background: linear-gradient(180deg, #0d1312 0%, #090c0d 100%);
-  border: 1px solid rgba(16, 185, 129, 0.28);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(180deg, #0c1211 0%, #090c0d 100%);
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
 
+/* Breach alert surface */
 .intel-panel-red {
-  background: linear-gradient(180deg, #16090c 0%, #0b0607 100%);
-  border: 1px solid rgba(220, 38, 38, 0.38);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+  background: linear-gradient(180deg, #15090c 0%, #0b0607 100%);
+  border: 1px solid rgba(220, 38, 38, 0.34);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
 }
 
 .metallic-text {

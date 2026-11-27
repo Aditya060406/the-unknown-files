@@ -16,19 +16,18 @@ export default function ParticleField({ intensity = 'normal' }) {
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
-    const count = intensity === 'high' ? 68 : 42;
+    const count = intensity === 'high' ? 28 : 14;
     const particles = Array.from({ length: count }, () => {
       const roll = Math.random();
-      // Emerald (Sovereign influence), Silver (Archive), Crimson (Breach)
-      const kind = roll < 0.45 ? 'emerald' : roll < 0.85 ? 'silver' : 'crimson';
+      const kind = roll < 0.4 ? 'emerald' : roll < 0.88 ? 'silver' : 'crimson';
       return {
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.32,
-        vy: (Math.random() - 0.5) * 0.28 - 0.05,
-        size: Math.random() * 1.8 + 0.6,
+        vx: (Math.random() - 0.5) * 0.16,
+        vy: (Math.random() - 0.5) * 0.14 - 0.03,
+        size: Math.random() * 1.2 + 0.5,
         kind,
-        alpha: Math.random() * 0.45 + 0.14,
+        alpha: Math.random() * 0.22 + 0.08,
       };
     });
 
@@ -40,27 +39,6 @@ export default function ParticleField({ intensity = 'normal' }) {
 
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
-
-      // Subtle emerald dimensional rift lines between nearby emerald particles
-      for (let i = 0; i < particles.length; i++) {
-        const a = particles[i];
-        if (a.kind !== 'emerald') continue;
-        for (let j = i + 1; j < particles.length; j++) {
-          const b = particles[j];
-          if (b.kind !== 'emerald') continue;
-          const dx = a.x - b.x;
-          const dy = a.y - b.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 130) {
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = `rgba(16, 185, 129, ${(1 - dist / 130) * 0.12})`;
-            ctx.lineWidth = 0.7;
-            ctx.stroke();
-          }
-        }
-      }
 
       for (const p of particles) {
         p.x += p.vx;
@@ -77,7 +55,7 @@ export default function ParticleField({ intensity = 'normal' }) {
         } else if (p.kind === 'crimson') {
           ctx.fillStyle = `rgba(220, 38, 38, ${p.alpha})`;
         } else {
-          ctx.fillStyle = `rgba(203, 213, 225, ${p.alpha * 0.85})`;
+          ctx.fillStyle = `rgba(203, 213, 225, ${p.alpha * 0.7})`;
         }
         ctx.fill();
       }
@@ -95,7 +73,9 @@ export default function ParticleField({ intensity = 'normal' }) {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 opacity-75"
+      className={`pointer-events-none fixed inset-0 z-0 ${
+        intensity === 'high' ? 'opacity-45' : 'opacity-25'
+      }`}
     />
   );
 }

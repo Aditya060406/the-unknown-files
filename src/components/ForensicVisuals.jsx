@@ -5,7 +5,7 @@ export function EvidenceHoloOverlay({ code }) {
     <svg
       viewBox="0 0 400 160"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 h-full w-full opacity-55 mix-blend-screen"
+      className="pointer-events-none absolute inset-0 h-full w-full opacity-25"
     >
       <defs>
         <linearGradient id={`grad-${code}`} x1="0" y1="0" x2="1" y2="1">
@@ -98,7 +98,7 @@ export function SuspectHoloPortrait({ id, name }) {
       <svg
         viewBox="0 0 64 64"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full opacity-75"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-45"
       >
         <circle
           cx="32"
@@ -109,15 +109,15 @@ export function SuspectHoloPortrait({ id, name }) {
           strokeWidth="1"
           strokeDasharray="4 3"
         />
-        <circle cx="32" cy="24" r="9" fill="rgba(148,163,184,0.18)" stroke="#cbd5e1" strokeWidth="1" />
+        <circle cx="32" cy="24" r="9" fill="rgba(148,163,184,0.14)" stroke="#cbd5e1" strokeWidth="1" />
         <path
           d="M16 54 C16 40 48 40 48 54"
-          fill="rgba(148,163,184,0.14)"
+          fill="rgba(148,163,184,0.10)"
           stroke="#cbd5e1"
           strokeWidth="1"
         />
       </svg>
-      <span className="relative z-10 font-mono-tech text-xs font-bold tracking-widest text-white drop-shadow">
+      <span className="relative z-10 font-mono-tech text-xs font-semibold tracking-widest text-slate-100">
         {initials}
       </span>
     </div>

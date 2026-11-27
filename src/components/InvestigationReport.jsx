@@ -111,8 +111,8 @@ export default function InvestigationReport({
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/80 via-black/70 to-black/95" />
           <div className="relative z-10">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-emerald-500/60 bg-emerald-950/70 shadow-[0_0_28px_rgba(16,185,129,0.25)]">
-              <Award className="h-8 w-8 text-emerald-400" />
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-emerald-500/50 bg-emerald-950/60">
+              <Award className="h-7 w-7 text-emerald-400" />
             </div>
 
             <p className="mt-4 font-mono-tech text-xs tracking-[0.26em] text-emerald-400">

@@ -239,9 +239,9 @@ export default function CinematicIntro({
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#030506] text-slate-100 select-none">
-      {/* Persistent scanlines & dimensional grain */}
-      <div className="scanlines pointer-events-none fixed inset-0 z-30 opacity-35" />
-      <div className="film-grain pointer-events-none fixed inset-0 z-30 opacity-20" />
+      {/* Subtle optical scanlines & restrained film texture */}
+      <div className="scanlines pointer-events-none fixed inset-0 z-30 opacity-15" />
+      <div className="film-grain pointer-events-none fixed inset-0 z-30 opacity-10" />
 
       {/* Top HUD Bar during active trailer */}
       {phase !== 'gate' && (
@@ -266,7 +266,7 @@ export default function CinematicIntro({
               <span>← Back</span>
             </button>
             <span className="hidden items-center gap-2 sm:inline-flex">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
               <span>Case UF-047 · Transmission</span>
             </span>
           </div>
@@ -356,37 +356,37 @@ export default function CinematicIntro({
                   <span className="text-slate-400">Digital Investigation Division</span>
                 </div>
                 <span className="inline-flex items-center gap-2 text-red-400">
-                  <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
+                  <span className="h-2 w-2 rounded-full bg-red-500" />
                   Archive Compromised
                 </span>
               </div>
 
-              <div className="py-8 text-center">
-                <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-950/50 px-3.5 py-1 font-mono-tech text-[10px] tracking-[0.26em] text-emerald-300">
-                  <Orbit className="h-3.5 w-3.5 animate-spin" style={{ animationDuration: '12s' }} />
+              <div className="py-7 text-center">
+                <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-950/40 px-3.5 py-1 font-mono-tech text-[10px] tracking-[0.22em] text-emerald-300">
+                  <Orbit className="h-3.5 w-3.5" />
                   <span>MULTIVERSE CONTAINMENT PROTOCOL</span>
                 </div>
 
-                <h1 className="metallic-text font-display text-3xl font-bold tracking-[0.14em] sm:text-5xl">
+                <h1 className="metallic-text font-display text-3xl font-bold tracking-[0.12em] sm:text-5xl">
                   THE UNKNOWN FILES
                 </h1>
-                <p className="mt-2 font-mono-tech text-xs tracking-[0.22em] text-slate-400 sm:text-sm">
+                <p className="mt-2 font-mono-tech text-xs tracking-[0.2em] text-slate-400 sm:text-sm">
                   A DIGITAL INVESTIGATION EXPERIENCE
                 </p>
 
-                <div className="my-7 h-px w-full bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
+                <div className="my-6 h-px w-full bg-gradient-to-r from-transparent via-emerald-500/35 to-transparent" />
 
-                <p className="font-mono-tech text-lg font-semibold tracking-[0.18em] text-red-500 sm:text-2xl">
+                <p className="font-mono-tech text-lg font-semibold tracking-[0.16em] text-red-500 sm:text-2xl">
                   CLASSIFIED ACCESS ONLY
                 </p>
-                <p className="mt-1.5 font-mono-tech text-xs tracking-[0.2em] text-slate-400">
+                <p className="mt-1.5 font-mono-tech text-xs tracking-[0.18em] text-slate-400">
                   CASE NO. UF-047 · THREAT ENTITY: THE SOVEREIGN
                 </p>
               </div>
 
-              <div className="rounded-xl border border-emerald-800/50 bg-black/65 p-4 sm:p-5">
+              <div className="rounded-xl border border-emerald-800/40 bg-black/60 p-4 sm:p-5">
                 <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold tracking-widest text-emerald-400">
-                  <Radio className="h-3.5 w-3.5 animate-pulse" />
+                  <Radio className="h-3.5 w-3.5" />
                   <span>INCOMING TRANSMISSION</span>
                 </div>
                 <p className="mt-2 font-mono-tech text-sm italic text-slate-200">
@@ -398,7 +398,7 @@ export default function CinematicIntro({
                 <button
                   type="button"
                   onClick={() => handleInitialize(true)}
-                  className="group relative flex w-full items-center justify-center gap-3 overflow-hidden rounded-lg border border-emerald-500/70 bg-gradient-to-r from-emerald-950/85 via-emerald-900/45 to-slate-900/90 px-6 py-4 font-mono-tech text-sm font-semibold tracking-[0.22em] text-white transition hover:border-emerald-400 hover:shadow-[0_0_34px_rgba(16,185,129,0.35)] cursor-pointer"
+                  className="group relative flex w-full items-center justify-center gap-3 rounded-lg border border-emerald-500/60 bg-gradient-to-r from-emerald-950/85 via-emerald-900/45 to-slate-900/90 px-6 py-3.5 font-mono-tech text-sm font-semibold tracking-[0.18em] text-white transition-colors hover:border-emerald-400 hover:bg-emerald-900/60 cursor-pointer"
                 >
                   <span>INITIALIZE INVESTIGATION</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -460,7 +460,7 @@ export default function CinematicIntro({
                 </span>
               </div>
 
-              <div className="space-y-2.5 rounded-xl border border-emerald-900/50 bg-[#050908]/90 p-5 text-xs shadow-[0_0_40px_rgba(16,185,129,0.08)] sm:text-sm">
+              <div className="space-y-2.5 rounded-xl border border-emerald-900/40 bg-[#050908]/90 p-5 text-xs sm:text-sm">
                 {DIAG_LINES.slice(0, diagIndex).map((line, i) => (
                   <motion.div
                     key={line}
@@ -507,12 +507,12 @@ export default function CinematicIntro({
               animate={{ scale: 1, opacity: 1 }}
               className="intel-panel-red relative z-10 w-full max-w-xl rounded-2xl p-8 text-center"
             >
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-red-500/70 bg-red-950/75">
-                <ShieldAlert className="h-7 w-7 text-red-500 animate-pulse" />
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-red-500/60 bg-red-950/70">
+                <ShieldAlert className="h-7 w-7 text-red-500" />
               </div>
 
-              <p className="glitch-text font-mono-tech text-xs tracking-[0.28em] text-emerald-400">
-                DIMENSIONAL INTRUSION // SOVEREIGN SIGNATURE
+              <p className="font-mono-tech text-xs tracking-[0.24em] text-emerald-400">
+                DIMENSIONAL INTRUSION · SOVEREIGN SIGNATURE
               </p>
               <h2 className="glitch-text mt-3 font-display text-2xl font-bold tracking-wider text-white sm:text-3xl">
                 WARNING: UNAUTHORIZED ACCESS DETECTED
@@ -567,10 +567,10 @@ export default function CinematicIntro({
             {/* Emerald rift glow + dark obsidian vignette */}
             <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.12),rgba(3,5,6,0.88)_75%)]" />
 
-            <div className="relative z-20 mx-auto mt-4 flex w-full max-w-4xl items-center justify-between rounded-xl border border-emerald-800/50 bg-black/70 px-4 py-2.5 font-mono-tech text-xs backdrop-blur-md">
+            <div className="relative z-20 mx-auto mt-4 flex w-full max-w-4xl items-center justify-between rounded-xl border border-emerald-800/40 bg-black/75 px-4 py-2.5 font-mono-tech text-xs backdrop-blur-md">
               <div className="flex items-center gap-2 text-emerald-400">
-                <AlertTriangle className="h-4 w-4 animate-pulse" />
-                <span>SOVEREIGN RIFT FEED // TRANSMISSION UF-047</span>
+                <AlertTriangle className="h-4 w-4" />
+                <span>SOVEREIGN RIFT FEED · TRANSMISSION UF-047</span>
               </div>
               <span className="text-slate-300">
                 {audioFallbackMode ? 'TEXT TRANSCRIPT SYNC' : 'NARRATOR STREAM ACTIVE'}
@@ -578,7 +578,7 @@ export default function CinematicIntro({
             </div>
 
             <div className="relative z-20 my-auto flex flex-col items-center text-center">
-              <div className="rounded-full border border-emerald-500/40 bg-black/65 px-5 py-2 font-mono-tech text-[11px] tracking-[0.28em] text-emerald-300 backdrop-blur-sm">
+              <div className="rounded-full border border-emerald-500/35 bg-black/65 px-5 py-2 font-mono-tech text-[11px] tracking-[0.24em] text-emerald-300 backdrop-blur-sm">
                 REALITY INTEGRITY FAILING · 2049
               </div>
               <h2 className="metallic-text mt-4 max-w-2xl font-display text-2xl font-bold tracking-wide sm:text-4xl">
@@ -668,7 +668,7 @@ export default function CinematicIntro({
                   soundEngine.playTransition();
                   onComplete();
                 }}
-                className="mt-8 inline-flex items-center justify-center gap-3 rounded-lg border border-emerald-500/80 bg-emerald-600/20 px-8 py-4 font-mono-tech text-sm font-semibold tracking-[0.2em] text-white transition hover:bg-emerald-600/35 hover:shadow-[0_0_34px_rgba(16,185,129,0.4)] cursor-pointer"
+                className="mt-8 inline-flex items-center justify-center gap-3 rounded-lg border border-emerald-500/70 bg-emerald-600/20 px-8 py-3.5 font-mono-tech text-sm font-semibold tracking-[0.18em] text-white transition-colors hover:bg-emerald-600/30 hover:border-emerald-400 cursor-pointer"
               >
                 <span>ENTER THE INVESTIGATION</span>
                 <ArrowRight className="h-4 w-4" />
