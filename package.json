@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "THE UNKNOWN FILES (Case UF-047) — Cinematic Digital Mystery Investigation",
+  "description": "A web mystery game. Examine the evidence, find the false records and get a score from the server.",
   "scripts": {
     "dev": "vite --port 5173",
     "build": "vite build",

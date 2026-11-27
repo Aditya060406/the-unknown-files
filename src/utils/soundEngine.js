@@ -1,5 +1,4 @@
-// Web Audio + Local Asset Sound Engine for THE UNKNOWN FILES (Case UF-047)
-// Sovereign Multiverse Crisis Edition — Never autoplays before explicit user interaction.
+// Sound effects and background audio. Nothing plays before the player clicks or presses a key.
 
 class SoundEngine {
   constructor() {
@@ -61,12 +60,6 @@ class SoundEngine {
     }
   }
 
-  stopAmbient() {
-    if (this.ambientAudio && !this.ambientAudio.paused) {
-      this.ambientAudio.pause();
-    }
-  }
-
   playTone({ freq = 440, type = 'sine', duration = 0.08, gain = 0.06, slideTo = null }) {
     if (this.muted || !this.unlocked) return;
     const ctx = this.ensureContext();
@@ -120,35 +113,6 @@ class SoundEngine {
     setTimeout(() => {
       this.playTone({ freq: 587.33, type: 'sine', duration: 0.22, gain: 0.06 });
     }, 110);
-  }
-
-  playStaticBurst(duration = 0.22) {
-    if (this.muted || !this.unlocked) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    const bufferSize = Math.floor(ctx.sampleRate * duration);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * 0.25;
-    }
-
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 1100;
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.065 * this.volume, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
-
-    noise.connect(filter);
-    filter.connect(g);
-    g.connect(ctx.destination);
-    noise.start();
   }
 }
 

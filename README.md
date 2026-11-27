@@ -1,12 +1,46 @@
-# The Unknown Files: case UF-047
+# The Unknown Files
 
-This is a mystery game for round 01, "Spot the imposter". The player examines seven evidence items. The player then reports the items that are not correct. The server calculates the score.
+**Case UF-047. Do not trust all that you see.**
 
-The case workspace looks like the internal records system of an agency. The game starts with a video introduction with voice narration.
+![A hooded figure stands in a green portal](public/assets/arrival-frame.jpg)
 
-Technology: React, Vite, Tailwind CSS, Framer Motion and Lucide icons.
+A mystery game that you play in the web browser. An intruder changed records in a company archive. You examine seven evidence items, compare them with other sources and report your findings. The server calculates your score.
+
+**[Play the game](https://the-unknown-files-alpha.vercel.app)**
+
+## How to play
+
+1. Click the start screen or push a key. A short film with voice narration starts. You can skip it.
+2. Open the **Evidence Room** and examine each item.
+3. Compare the items with **Personnel** and the **Web Archive**, a saved copy of the company website.
+4. Open the **Report**. Give a verdict and a reason for each item.
+5. Send the report to get your score.
+
+You do not need programs or hacking tools.
+
+## Features
+
+- A start screen made from the last shot of the film.
+- A dark console interface with a green accent.
+- Evidence of different types: network data, a charter, a staff list, a system log, a certificate and a photo with file data.
+- A saved company website with five pages. The viewer blocks its external links.
+- Score calculation on the server. The answer key is not in the files that the player gets.
+- A protected view for the game organizer.
+- Layouts for mobile, computer and TV. The site selects the layout automatically. On a TV, the arrow keys move between controls.
+
+## Technology
+
+| Part | Tools |
+|---|---|
+| Interface | React 19, Tailwind CSS 4, Framer Motion, Lucide icons |
+| Build | Vite 6 |
+| Server | Vercel Functions (Node.js) |
+| Sound | Web Audio API and local audio files |
+| Delivery | GitHub Actions and Vercel |
 
 ## Start the game on your computer
+
+You need Node.js 22 or later.
 
 ```bash
 npm install
@@ -18,34 +52,41 @@ npm run dev
 
 Then open `http://localhost:5173`.
 
-## Media
+To examine the production build, use `npm run build` and then `npm run preview`.
 
-The folder `public/assets/` contains all video, audio and images:
+## How the answers stay private
 
-- `intro-transmission.mp4`: the background video of the introduction.
-- `narration.mp3`: the voice narration. The file `src/data/subtitles.json` contains the subtitle times.
-- `ambient-drone.mp3`: the background sound.
-- Six images for the story and the evidence.
+- Only server code reads the answer key, `server/answerKey.json`.
+- The browser sends the findings to `/api/score` and gets only the score and the result for each item.
+- The deploy workflow searches the built files for known answer text. It stops if it finds this text.
 
-The fonts come from Google Fonts.
+The repository contains the answer key. Keep the repository private while people play.
 
-## Answers and score
+## Organizer view
 
-- The answer key is in `server/answerKey.json`. Only server code reads it.
-- The local server (`vite.config.js`) and the Vercel functions (`api/`) use `server/evaluator.js`.
-- The deploy workflow searches `dist/` for the default passkey and one text from the answer key. The workflow stops if it finds one of them.
+The organizer view shows the answer key. It can also show the explanations to players after they send a report.
 
-## Organizer access
+1. Set the `ORGANIZER_PASSKEY` environment variable to your own secret value. Do this before you publish the site.
+2. In the game, select **Organizer**, or push `Ctrl/Cmd + Shift + O`.
+3. Enter your passkey.
 
-1. Select **Organizer**, or push `Ctrl/Cmd + Shift + O`.
-2. Enter the passkey.
+Do not write the passkey in the repository.
 
-The default passkey is `UF047-DIV-ADMIN`. For the live site, set the `ORGANIZER_PASSKEY` environment variable to a different value.
+## Project layout
 
-## Automatic deployment
+| Path | Contents |
+|---|---|
+| `src/components/` | The screens and the intro |
+| `src/data/` | The case data that players can see, and the subtitle times |
+| `server/` | The answer key and the score rules |
+| `api/` | The Vercel functions |
+| `vite.config.js` | The same API for local use |
+| `public/assets/` | Video, audio and images |
 
-A push to `main` starts [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
+When you add an API endpoint, add it in `api/` and in `vite.config.js`.
 
-1. The workflow installs the packages and builds the site.
-2. The workflow does the answer check.
-3. The workflow deploys the site to Vercel. This step needs the secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
+## Deployment
+
+A push to `main` starts [the workflow](.github/workflows/deploy.yml). It builds the site and does the answer check. Then it deploys to Vercel.
+
+For deployment, add the repository secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. The workflow skips this step if a secret is missing. It fails if the token is not valid.
