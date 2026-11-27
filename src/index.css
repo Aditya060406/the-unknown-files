@@ -144,6 +144,44 @@ body {
   kbd { min-width: 20px; padding: 0 4px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 400; text-align: center; color: var(--ink-3); }
 }
 
+/* Landing page: layout, color and grain taken from the last shot of the video */
+.gate-term { font-family: 'Share Tech Mono', var(--font-mono); }
+.gate-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.gate-shade {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(to top, #000 3%, rgb(0 0 0 / 0.82) 20%, transparent 46%),
+    radial-gradient(ellipse at 50% 42%, transparent 38%, rgb(0 0 0 / 0.75) 100%);
+}
+.gate-flicker { position: absolute; inset: 0; background: #000; opacity: 0; animation: gate-flicker 7.3s steps(1) infinite; }
+.gate-grain {
+  position: absolute; inset: -50%; opacity: 0.16; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .9 0 0 0 0 .7 0 0 0 .9 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: gate-grain 0.5s steps(4) infinite;
+}
+.gate-title {
+  position: relative;
+  font-family: 'Grenze Gotisch', serif;
+  font-weight: 800;
+  font-size: clamp(3.25rem, 10.5vw, 10rem);
+  line-height: 0.86;
+  color: #e9f5ee;
+  text-shadow: 0 2px 24px #000;
+}
+/* Green and red copies split apart for a moment, like the lightning in the first shot */
+.gate-title::before,
+.gate-title::after { content: attr(data-text); position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.gate-title::before { color: #36f0a0; animation: gate-split 5.9s steps(1) infinite; }
+.gate-title::after { color: #ff3b30; animation: gate-split 5.9s steps(1) infinite reverse; }
+.gate-alarm { display: inline-block; padding: 2px 10px; border: 1px solid #ff3b30; color: #ff6a60; background: rgb(60 0 0 / 0.55); animation: gate-alarm 2.6s steps(1) infinite; }
+.gate-enter { min-height: 44px; padding: 0 4px; color: #6dffbb; border-bottom: 1px solid currentColor; cursor: pointer; }
+.gate:hover .gate-enter { color: #fff; }
+
+@keyframes gate-flicker { 0%, 100% { opacity: 0; } 41% { opacity: 0.55; } 42% { opacity: 0; } 44% { opacity: 0.3; } 45% { opacity: 0; } 83% { opacity: 0.4; } 84% { opacity: 0; } }
+@keyframes gate-grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-2%, -1%); } }
+@keyframes gate-split { 0%, 100% { opacity: 0; transform: none; } 91% { opacity: 0.75; transform: translate(-6px, 1px); clip-path: inset(12% 0 55% 0); } 93% { opacity: 0.75; transform: translate(5px, -1px); clip-path: inset(60% 0 8% 0); } 95% { opacity: 0; } }
+@keyframes gate-alarm { 0%, 100% { opacity: 1; } 70% { opacity: 0.35; } 76% { opacity: 1; } }
+
 /* Keyboard and TV remote focus */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .device-tv :focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
@@ -162,6 +200,7 @@ body {
 .safe-bottom-pad { padding-bottom: max(0.25rem, env(safe-area-inset-bottom)); }
 
 @media (prefers-reduced-motion: reduce) {
+  .gate-flicker, .gate-grain, .gate-alarm, .gate-title::before, .gate-title::after { animation: none !important; }
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;

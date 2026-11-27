@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
-  Headphones,
   RotateCcw,
   SkipForward,
   Volume2,
@@ -10,7 +9,7 @@ import {
 } from 'lucide-react';
 import subtitlesData from '../data/subtitles.json';
 import { soundEngine } from '../utils/soundEngine';
-import DeviceModeControl from './DeviceModeControl';
+import ArrivalBackdrop from './ArrivalBackdrop';
 
 const DIAG_LINES = [
   'Check of archive UF-047: damaged',
@@ -28,10 +27,6 @@ export default function CinematicIntro({
   canReturnToDashboard = false,
   onReturnToDashboard,
   deviceMode = 'desktop',
-  devicePreference = 'auto',
-  onDevicePreferenceChange,
-  isFullscreen = false,
-  onToggleFullscreen,
 }) {
   // Phases: 'gate' -> 'blackout' -> 'breach' -> 'transmission' -> 'reveal'
   const [phase, setPhase] = useState('gate');
@@ -153,17 +148,12 @@ export default function CinematicIntro({
     });
   };
 
-  const handleInitialize = (withAudio = true) => {
+  const handleInitialize = () => {
     clearAllTimers();
-    if (withAudio) {
-      soundEngine.ensureContext();
-      soundEngine.setMuted(false);
-      soundEngine.startAmbient();
-      soundEngine.playRiftBass();
-    } else {
-      soundEngine.setMuted(true);
-      onToggleMute(true);
-    }
+    soundEngine.ensureContext();
+    soundEngine.setMuted(muted);
+    if (!muted) soundEngine.startAmbient();
+    soundEngine.playRiftBass();
 
     setPhase('blackout');
     setTypedTitle('');
@@ -201,10 +191,23 @@ export default function CinematicIntro({
       setTimeout(() => {
         setPhase('transmission');
         soundEngine.playTransition();
-        startNarration(withAudio);
+        startNarration(true);
       }, 8200)
     );
   };
+
+  // Browsers play sound only after a click or a key press, so any of them opens the intro.
+  useEffect(() => {
+    if (phase !== 'gate') return;
+    const onKey = (ev) => {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || ['Tab', 'Shift', 'Escape'].includes(ev.key)) return;
+      if (ev.target.closest?.('button')) return;
+      ev.preventDefault();
+      handleInitialize();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const handleReplayNarration = () => {
     clearAllTimers();
@@ -313,64 +316,57 @@ export default function CinematicIntro({
       )}
 
       <AnimatePresence mode="wait">
-        {/* SCENE 0: access screen */}
+        {/* SCENE 0: poster built from the last shot of the video */}
         {phase === 'gate' && (
           <motion.div
             key="gate"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.55 } }}
-            className="relative flex min-h-screen flex-col justify-end px-4 py-8 sm:px-12 sm:py-12"
+            onClick={handleInitialize}
+            className="gate relative flex min-h-dvh cursor-pointer flex-col overflow-hidden bg-black"
           >
-            <div
-              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
-              style={{ backgroundImage: "url('/assets/sovereign-silhouette.jpg')" }}
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-canvas via-canvas/70 to-canvas/10" />
+            <ArrivalBackdrop />
 
-            <div className="relative z-10 w-full max-w-xl">
-              <p className="text-sm text-ink-2">Digital Investigation Division · Case UF-047</p>
-              <h1 className="mt-2 text-4xl font-semibold leading-tight sm:text-6xl">The Unknown Files</h1>
-              <p className="mt-4 text-base leading-relaxed text-ink-2">
-                An intruder changed records in this archive. Find the records that you cannot trust.
+            <div className="gate-term relative z-10 flex items-start justify-between gap-4 p-4 text-xs sm:p-8 sm:text-sm">
+              <p className="text-[#9fc9b6]">
+                Digital Investigation Division
+                <br />
+                Case UF-047
               </p>
-              <blockquote className="mt-4 border-l-2 border-line-strong pl-4 font-mono text-sm text-ink-2">
-                "If you're seeing this message, the archive has already been compromised..."
-              </blockquote>
-
-              <div className="mt-6 flex flex-wrap gap-2">
-                <button type="button" onClick={() => handleInitialize(true)} className="btn btn-primary !min-h-11 !px-5">
-                  <span>Start with sound</span>
-                  <ArrowRight />
-                </button>
-                <button type="button" onClick={() => handleInitialize(false)} className="btn !min-h-11">
-                  Start without sound
-                </button>
-                <button type="button" onClick={handleSkip} className="btn btn-quiet !min-h-11">
-                  Skip intro
-                </button>
+              <div className="text-right">
+                <p className="gate-alarm">Archive compromised</p>
                 {canReturnToDashboard && onReturnToDashboard && (
-                  <button type="button" onClick={onReturnToDashboard} className="btn btn-quiet !min-h-11">
+                  <button
+                    type="button"
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      onReturnToDashboard();
+                    }}
+                    className="mt-3 min-h-11 cursor-pointer text-[#9fc9b6] underline underline-offset-4 hover:text-white"
+                  >
                     Return to the case
                   </button>
                 )}
               </div>
+            </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-[13px] text-ink-3">
-                <span className="inline-flex items-center gap-2">
-                  <Headphones className="h-4 w-4" strokeWidth={1.5} />
-                  Use headphones for the best sound
-                </span>
-                {onDevicePreferenceChange && (
-                  <DeviceModeControl
-                    preference={devicePreference}
-                    activeMode={deviceMode}
-                    onChange={onDevicePreferenceChange}
-                    isFullscreen={isFullscreen}
-                    onToggleFullscreen={onToggleFullscreen}
-                  />
-                )}
-              </div>
+            {/* Matching side text keeps the symmetry of the shot */}
+            <div className="gate-term pointer-events-none absolute inset-x-8 top-[38%] z-10 hidden justify-between text-sm leading-7 text-[#8fb5a4] lg:flex">
+              <p className="max-w-[15rem]">Not every record is true.</p>
+              <p className="max-w-[15rem] text-right">One intruder is inside.</p>
+            </div>
+
+            <div className="relative z-10 mt-auto flex flex-col items-center px-4 pb-6 text-center sm:pb-8">
+              <h1 className="gate-title" data-text="The Unknown Files">
+                The Unknown Files
+              </h1>
+              <p className="gate-term mt-6 max-w-xl text-sm text-[#cfe8dc] sm:text-base">
+                "If you're seeing this message, the archive has already been compromised..."
+              </p>
+              <button type="button" className="gate-enter gate-term mt-5">
+                Click anywhere or press a key to enter
+              </button>
             </div>
           </motion.div>
         )}

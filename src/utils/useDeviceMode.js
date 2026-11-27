@@ -1,86 +1,28 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-
-const STORAGE_KEY = 'uf047_device_mode';
+import { useEffect, useState } from 'react';
 
 function detectAutoDevice() {
   if (typeof window === 'undefined') return 'desktop';
   const w = window.innerWidth;
-  const h = window.innerHeight;
   const ua = navigator.userAgent || '';
   const isTvUa = /SMART-TV|SmartTV|GoogleTV|AppleTV|Tizen|Web0S|BRAVIA|AFT|Roku|Xbox|PlayStation/i.test(
     ua
   );
-  if (isTvUa || (w >= 1750 && h >= 900)) return 'tv';
+  // Only a TV browser gets TV mode. A large computer screen must not.
+  if (isTvUa) return 'tv';
   if (w < 640) return 'mobile';
   return 'desktop';
 }
 
 export function useDeviceMode() {
-  const [preference, setPreference] = useState(() => {
-    if (typeof window === 'undefined') return 'auto';
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && ['auto', 'mobile', 'desktop', 'tv'].includes(saved)) {
-        return saved;
-      }
-    } catch {
-      // Ignore storage restrictions
-    }
-    return 'auto';
-  });
-
-  const [autoDetected, setAutoDetected] = useState(detectAutoDevice);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [activeMode, setActiveMode] = useState(detectAutoDevice);
 
   useEffect(() => {
-    const onResize = () => setAutoDetected(detectAutoDevice());
+    const onResize = () => setActiveMode(detectAutoDevice());
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  useEffect(() => {
-    const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
-
-  const setDevicePreference = useCallback((mode) => {
-    setPreference(mode);
-    try {
-      localStorage.setItem(STORAGE_KEY, mode);
-    } catch {
-      // Ignore storage restrictions
-    }
-  }, []);
-
-  const activeMode = useMemo(
-    () => (preference === 'auto' ? autoDetected : preference),
-    [preference, autoDetected]
-  );
-
-  const toggleFullscreen = useCallback(async () => {
-    if (typeof document === 'undefined') return;
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen?.();
-      } else {
-        await document.exitFullscreen?.();
-      }
-    } catch {
-      // Browser may block fullscreen outside direct user gesture
-    }
-  }, []);
-
-  return {
-    preference,
-    activeMode,
-    autoDetected,
-    setDevicePreference,
-    isFullscreen,
-    toggleFullscreen,
-  };
+  return { activeMode };
 }
 
 // Spatial focus navigation helper for Smart TV remotes / arrow keys

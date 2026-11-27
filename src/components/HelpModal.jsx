@@ -28,7 +28,7 @@ export default function HelpModal({ isOpen, onClose, onReplayIntro, deviceMode =
             You get 10 points for each correct verdict. You get 5 more points for a correct explanation. The maximum is 105 points.
           </p>
           <div>
-            <h4 className="text-sm font-semibold">Layouts (now: {deviceMode})</h4>
+            <h4 className="text-sm font-semibold">Layouts: the site selects one automatically (now: {deviceMode})</h4>
             <ul className={`${section} mt-2 list-disc space-y-2 pl-5`}>
               <li>Mobile: use the bar at the bottom of the screen.</li>
               <li>

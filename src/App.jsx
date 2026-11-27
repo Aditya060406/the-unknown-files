@@ -21,7 +21,6 @@ import WebArchive from './components/WebArchive';
 import InvestigationReport from './components/InvestigationReport';
 import OrganizerModal from './components/OrganizerModal';
 import HelpModal from './components/HelpModal';
-import DeviceModeControl from './components/DeviceModeControl';
 import { CASE_META, EVIDENCE_ITEMS } from './data/caseData';
 import { soundEngine } from './utils/soundEngine';
 import { moveFocusSpatially, useDeviceMode } from './utils/useDeviceMode';
@@ -52,13 +51,7 @@ export default function App() {
   const [organizerAnswerKey, setOrganizerAnswerKey] = useState(null);
   const [organizerRevealMode, setOrganizerRevealMode] = useState(false);
 
-  const {
-    preference: devicePreference,
-    activeMode: deviceMode,
-    setDevicePreference,
-    isFullscreen,
-    toggleFullscreen,
-  } = useDeviceMode();
+  const { activeMode: deviceMode } = useDeviceMode();
 
   const activeTab = tabHistory[tabHistory.length - 1] || 'overview';
 
@@ -220,10 +213,6 @@ export default function App() {
           canReturnToDashboard={hasEnteredDashboard}
           onReturnToDashboard={() => setIntroDone(true)}
           deviceMode={deviceMode}
-          devicePreference={devicePreference}
-          onDevicePreferenceChange={setDevicePreference}
-          isFullscreen={isFullscreen}
-          onToggleFullscreen={toggleFullscreen}
           onComplete={() => {
             setIntroDone(true);
             setHasEnteredDashboard(true);
@@ -283,16 +272,6 @@ export default function App() {
       </button>
     ));
 
-  const deviceControl = (
-    <DeviceModeControl
-      preference={devicePreference}
-      activeMode={deviceMode}
-      onChange={setDevicePreference}
-      isFullscreen={isFullscreen}
-      onToggleFullscreen={toggleFullscreen}
-    />
-  );
-
   const brand = (
     <div>
       <h1 className="text-[15px] font-semibold leading-tight">The Unknown Files</h1>
@@ -327,10 +306,7 @@ export default function App() {
                 );
               })}
             </nav>
-            <div className="mt-auto space-y-3">
-              <div className="space-y-1">{toolButtons(false)}</div>
-              <div className="border-t border-line pt-3">{deviceControl}</div>
-            </div>
+            <div className="mt-auto space-y-1">{toolButtons(false)}</div>
           </aside>
         )}
 
@@ -342,7 +318,6 @@ export default function App() {
           >
             {brand}
             <div className="flex flex-wrap items-center gap-1">{toolButtons(true)}</div>
-            <div className="w-full">{deviceControl}</div>
           </header>
 
           <main className="tv-text tv-container tv-overscan-pad mx-auto max-w-6xl px-4 py-4 md:px-8">
