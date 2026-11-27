@@ -6,7 +6,7 @@
 
 A mystery game that you play in the web browser. An intruder changed records in a company archive. You examine seven evidence items, compare them with other sources and report your findings. The server calculates your score.
 
-**[Play the game](https://the-unknown-files-alpha.vercel.app)**
+**Play the game:** link coming soon
 
 ## How to play
 
