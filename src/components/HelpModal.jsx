@@ -85,9 +85,9 @@ export default function HelpModal({ isOpen, onClose, onReplayIntro }) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-cyan-600/60 bg-cyan-950/50 px-4 py-2 font-mono-tech text-xs text-cyan-200 hover:bg-cyan-900/60 cursor-pointer"
+            className="rounded-md border border-emerald-600/60 bg-emerald-950/50 px-4 py-2 font-mono-tech text-xs text-emerald-200 hover:bg-emerald-900/60 cursor-pointer"
           >
-            RETURN TO CASE
+            ← Back to Case
           </button>
         </div>
       </motion.div>

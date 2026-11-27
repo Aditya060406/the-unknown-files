@@ -29,6 +29,8 @@ export default function CinematicIntro({
   onToggleMute,
   volume,
   onVolumeChange,
+  canReturnToDashboard = false,
+  onReturnToDashboard,
 }) {
   // Phases: 'gate' -> 'blackout' -> 'breach' -> 'transmission' -> 'reveal'
   const [phase, setPhase] = useState('gate');
@@ -237,10 +239,30 @@ export default function CinematicIntro({
 
       {/* Top HUD Bar during active trailer */}
       {phase !== 'gate' && (
-        <div className="fixed top-0 left-0 right-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-emerald-900/50 bg-black/80 px-4 py-3 backdrop-blur-md sm:px-6">
-          <div className="flex items-center gap-3 font-mono-tech text-xs tracking-widest text-slate-300">
-            <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#10b981]" />
-            <span>MULTIVERSE ARCHIVE // CASE UF-047 // ENTITY: THE SOVEREIGN</span>
+        <div className="fixed top-0 left-0 right-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-black/85 px-4 py-3 backdrop-blur-md sm:px-6">
+          <div className="flex items-center gap-3 font-mono-tech text-xs tracking-wider text-slate-300">
+            <button
+              type="button"
+              onClick={() => {
+                clearAllTimers();
+                if (audioRef.current) audioRef.current.pause();
+                if (typeof window !== 'undefined' && window.speechSynthesis) {
+                  window.speechSynthesis.cancel();
+                }
+                if (canReturnToDashboard && onReturnToDashboard) {
+                  onReturnToDashboard();
+                } else {
+                  setPhase('gate');
+                }
+              }}
+              className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-300 hover:border-slate-500 hover:text-white cursor-pointer"
+            >
+              <span>← Back</span>
+            </button>
+            <span className="hidden items-center gap-2 sm:inline-flex">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Case UF-047 · Transmission</span>
+            </span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
@@ -314,11 +336,22 @@ export default function CinematicIntro({
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.14),transparent_60%)]" />
 
             <div className="sovereign-panel sovereign-pulse relative z-10 w-full max-w-2xl rounded-2xl p-6 sm:p-10">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/60 pb-4 font-mono-tech text-xs tracking-widest">
-                <span className="text-slate-300">UNKNOWN FILES SYSTEM</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4 font-mono-tech text-xs tracking-wider">
+                <div className="flex items-center gap-3">
+                  {canReturnToDashboard && onReturnToDashboard && (
+                    <button
+                      type="button"
+                      onClick={onReturnToDashboard}
+                      className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300 hover:border-slate-500 hover:text-white cursor-pointer"
+                    >
+                      ← Back to Case
+                    </button>
+                  )}
+                  <span className="text-slate-400">Digital Investigation Division</span>
+                </div>
                 <span className="inline-flex items-center gap-2 text-red-400">
                   <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
-                  SYSTEM OFFLINE · RIFT ACTIVE
+                  Archive Compromised
                 </span>
               </div>
 

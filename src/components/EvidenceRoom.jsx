@@ -50,17 +50,17 @@ export default function EvidenceRoom({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
-          <p className="font-mono-tech text-xs tracking-[0.22em] text-emerald-400">
-            CLASSIFIED INTELLIGENCE FILES // SOVEREIGN CORRUPTION SCAN
+          <p className="font-mono-tech text-xs uppercase tracking-wider text-slate-400">
+            Case UF-047 · Recovered Digital Exhibits
           </p>
-          <h2 className="metallic-text mt-1 font-display text-2xl font-bold sm:text-3xl">
-            EVIDENCE ROOM
+          <h2 className="mt-1 font-display text-2xl font-bold text-slate-100 sm:text-3xl">
+            Evidence Room
           </h2>
         </div>
-        <div className="rounded-lg border border-emerald-800/50 bg-black/70 px-4 py-2 font-mono-tech text-xs text-slate-300">
-          INSPECTED: <span className="font-bold text-emerald-400">{inspectedIds.length}</span> /{' '}
+        <div className="rounded-md border border-slate-800 bg-[#0d1015] px-4 py-2 font-mono-tech text-xs text-slate-300">
+          Inspected: <span className="font-semibold text-emerald-400">{inspectedIds.length}</span> /{' '}
           {EVIDENCE_ITEMS.length}
         </div>
       </div>
@@ -163,14 +163,24 @@ export default function EvidenceRoom({
               className="intel-panel relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-700 p-5 sm:p-8"
             >
               {/* Modal Header */}
-              <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
                 <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playClick();
+                      setSelectedId(null);
+                    }}
+                    className="mb-3 inline-flex items-center gap-1.5 rounded border border-slate-700 bg-[#10141c] px-3 py-1 font-mono-tech text-xs text-slate-300 hover:border-slate-500 hover:text-white cursor-pointer"
+                  >
+                    <span>← Back to Evidence Room</span>
+                  </button>
                   <div className="flex flex-wrap items-center gap-2 font-mono-tech text-xs">
                     <span className="rounded border border-red-500/60 bg-red-950/60 px-2.5 py-0.5 font-bold text-red-400">
                       {activeItem.code}
                     </span>
                     <span className="text-slate-400">{activeItem.category}</span>
-                    <span className="text-slate-600">|</span>
+                    <span className="text-slate-600">·</span>
                     <span className="text-slate-400">{activeItem.timestamp}</span>
                   </div>
                   <h3 className="mt-2 font-display text-2xl font-bold text-white">
@@ -185,7 +195,7 @@ export default function EvidenceRoom({
                     setSelectedId(null);
                   }}
                   aria-label="Close evidence view"
-                  className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-300 hover:border-red-500 hover:text-white cursor-pointer"
+                  className="rounded-md border border-slate-700 bg-slate-900 p-2 text-slate-300 hover:border-red-500 hover:text-white cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -520,9 +530,16 @@ export default function EvidenceRoom({
 
               {/* Modal Footer Action */}
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
-                <span className="font-mono-tech text-xs text-slate-400">
-                  Source Node: {activeItem.sourceNode}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setSelectedId(null);
+                  }}
+                  className="rounded-md border border-slate-700 bg-slate-900 px-3.5 py-2 font-mono-tech text-xs text-slate-300 hover:border-slate-500 hover:text-white cursor-pointer"
+                >
+                  ← Back to Evidence Room
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -531,10 +548,10 @@ export default function EvidenceRoom({
                     setSelectedId(null);
                     onOpenReportFor(id);
                   }}
-                  className="inline-flex items-center gap-2 rounded-lg border border-emerald-600/60 bg-emerald-950/50 px-4 py-2.5 font-mono-tech text-xs font-semibold tracking-wider text-emerald-200 transition hover:bg-emerald-900/60 cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-md border border-emerald-600/60 bg-emerald-950/50 px-4 py-2 font-mono-tech text-xs font-semibold tracking-wider text-emerald-200 transition hover:bg-emerald-900/60 cursor-pointer"
                 >
                   <FileText className="h-4 w-4" />
-                  <span>LOG FINDING FOR {activeItem.code}</span>
+                  <span>Log Finding for {activeItem.code}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>

@@ -22,6 +22,7 @@ export default function InvestigationReport({
   evaluationResult,
   onFinalSubmit,
   onResetReport,
+  onBackToOverview,
   organizerRevealMode,
   organizerAnswerKey,
 }) {
@@ -204,16 +205,28 @@ export default function InvestigationReport({
           )}
 
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            {onBackToOverview && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  onBackToOverview();
+                }}
+                className="inline-flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-5 py-2.5 font-mono-tech text-xs text-slate-200 hover:border-slate-500 cursor-pointer"
+              >
+                <span>← Back to Overview</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
                 soundEngine.playClick();
                 onResetReport();
               }}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-5 py-2.5 font-mono-tech text-xs text-slate-200 hover:border-emerald-500/60 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-md border border-emerald-700/60 bg-emerald-950/50 px-5 py-2.5 font-mono-tech text-xs text-emerald-200 hover:border-emerald-500/80 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>REVISE &amp; RESUBMIT FINDINGS</span>
+              <span>Revise &amp; Resubmit Findings</span>
             </button>
           </div>
           </div>
@@ -224,13 +237,13 @@ export default function InvestigationReport({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
-          <p className="font-mono-tech text-xs tracking-[0.22em] text-emerald-400">
-            HOLOGRAPHIC SUBMISSION TERMINAL // CASE UF-047
+          <p className="font-mono-tech text-xs uppercase tracking-wider text-slate-400">
+            Case UF-047 · Official Findings Submission
           </p>
-          <h2 className="metallic-text mt-1 font-display text-2xl font-bold sm:text-3xl">
-            INVESTIGATION REPORT
+          <h2 className="mt-1 font-display text-2xl font-bold text-slate-100 sm:text-3xl">
+            Investigation Report
           </h2>
         </div>
         <div className="rounded-lg border border-slate-800 bg-black/60 px-4 py-2 font-mono-tech text-xs text-slate-300">

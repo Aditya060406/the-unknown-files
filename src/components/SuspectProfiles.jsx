@@ -21,13 +21,13 @@ export default function SuspectProfiles() {
   return (
     <div className="space-y-6">
       {/* Header + Search */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
-          <p className="font-mono-tech text-xs tracking-[0.22em] text-emerald-400">
-            HOLOGRAPHIC PERSONNEL DOSSIERS // E-03 CLEARANCE AUDIT
+          <p className="font-mono-tech text-xs uppercase tracking-wider text-slate-400">
+            Staff Directory &amp; Clearance Logs · Cross-reference with E-03
           </p>
-          <h2 className="metallic-text mt-1 font-display text-2xl font-bold sm:text-3xl">
-            SUSPECT &amp; STAFF PROFILES
+          <h2 className="mt-1 font-display text-2xl font-bold text-slate-100 sm:text-3xl">
+            Personnel Roster
           </h2>
         </div>
 
