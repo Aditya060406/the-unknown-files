@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  AlertTriangle,
   ArrowRight,
   Headphones,
-  Orbit,
-  Radio,
   RotateCcw,
-  ShieldAlert,
   SkipForward,
-  Terminal,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -18,10 +13,10 @@ import { soundEngine } from '../utils/soundEngine';
 import DeviceModeControl from './DeviceModeControl';
 
 const DIAG_LINES = [
-  'SCANNING MULTIVERSE ANCHOR PARTITION [UF-047] ... FRACTURED',
-  'DETECTING UNAUTHORIZED EMERALD RIFT SIGNATURE ... ORIGIN: THE SOVEREIGN',
-  'CHECKING ARCHIVAL REALITY CHECKSUMS ... 7 TIMELINE ANOMALIES',
-  'OPENING ENCRYPTED COMMAND TRANSMISSION ... READY',
+  'Check of archive UF-047: damaged',
+  'Unauthorized signature found. Source: The Sovereign',
+  'Check of record dates: 7 anomalies',
+  'Encrypted message: ready',
 ];
 
 export default function CinematicIntro({
@@ -174,7 +169,7 @@ export default function CinematicIntro({
     setTypedTitle('');
     setDiagIndex(0);
 
-    const targetText = 'INITIALIZING UNKNOWN FILES SYSTEM...';
+    const targetText = 'Starting The Unknown Files...';
     let idx = 0;
     const typeInterval = setInterval(() => {
       idx += 1;
@@ -238,15 +233,11 @@ export default function CinematicIntro({
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#030506] text-slate-100 select-none">
-      {/* Persistent scanlines & dimensional grain */}
-      <div className="scanlines pointer-events-none fixed inset-0 z-30 opacity-35" />
-      <div className="film-grain pointer-events-none fixed inset-0 z-30 opacity-20" />
-
+    <div className="relative min-h-screen w-full overflow-hidden bg-canvas text-ink select-none">
       {/* Top HUD Bar during active trailer */}
       {phase !== 'gate' && (
-        <div className="fixed top-0 left-0 right-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-black/85 px-4 py-3 backdrop-blur-md sm:px-6">
-          <div className="flex items-center gap-3 font-mono-tech text-xs tracking-wider text-slate-300">
+        <div className="fixed top-0 left-0 right-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-canvas/90 px-4 py-2 sm:px-6">
+          <div className="flex items-center gap-3 text-[13px] text-ink-2">
             <button
               type="button"
               onClick={() => {
@@ -261,20 +252,17 @@ export default function CinematicIntro({
                   setPhase('gate');
                 }
               }}
-              className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-300 hover:border-slate-500 hover:text-white cursor-pointer"
+              className="btn"
             >
-              <span>← Back</span>
+              <span>Back</span>
             </button>
-            <span className="hidden items-center gap-2 sm:inline-flex">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Case UF-047 · Transmission</span>
-            </span>
+            <span className="hidden sm:inline">Case UF-047: introduction</span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="hidden items-center gap-2 rounded border border-slate-700/80 bg-slate-950/90 px-2.5 py-1 sm:flex">
-              <span className="font-mono-tech text-[10px] uppercase tracking-wider text-slate-400">
-                VOL
+            <div className="hidden items-center gap-2 px-2 sm:flex">
+              <span className="text-[13px] text-ink-3">
+                Volume
               </span>
               <input
                 type="range"
@@ -284,158 +272,104 @@ export default function CinematicIntro({
                 value={muted ? 0 : volume}
                 aria-label="Narration volume"
                 onChange={(e) => onVolumeChange(parseFloat(e.target.value))}
-                className="h-1 w-16 accent-emerald-500 cursor-pointer"
+                className="h-1 w-16 accent-white cursor-pointer"
               />
             </div>
 
             <button
               type="button"
               onClick={() => onToggleMute(!muted)}
-              className="inline-flex items-center gap-1.5 rounded border border-slate-700/80 bg-slate-900/90 px-3 py-1.5 font-mono-tech text-xs text-slate-200 transition hover:border-emerald-500/60 cursor-pointer"
+              className="btn"
             >
               {muted ? (
-                <VolumeX className="h-3.5 w-3.5 text-red-400" />
+                <VolumeX />
               ) : (
-                <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
+                <Volume2 />
               )}
-              <span className="hidden sm:inline">{muted ? 'AUDIO OFF' : 'AUDIO ON'}</span>
+              <span className="hidden sm:inline">{muted ? 'Sound off' : 'Sound on'}</span>
             </button>
 
             {(phase === 'transmission' || phase === 'reveal') && (
               <button
                 type="button"
                 onClick={handleReplayNarration}
-                className="inline-flex items-center gap-1.5 rounded border border-slate-700/80 bg-slate-900/90 px-3 py-1.5 font-mono-tech text-xs text-slate-200 transition hover:border-emerald-500/60 cursor-pointer"
+                className="btn"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">REPLAY</span>
+                <RotateCcw />
+                <span className="hidden sm:inline">Replay</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={handleSkip}
-              className="inline-flex items-center gap-1.5 rounded border border-red-700/70 bg-red-950/50 px-3 py-1.5 font-mono-tech text-xs text-red-200 transition hover:border-red-500 hover:bg-red-900/60 cursor-pointer"
+              className="btn btn-primary"
             >
-              <span>SKIP INTRO</span>
-              <SkipForward className="h-3.5 w-3.5" />
+              <span>Skip intro</span>
+              <SkipForward />
             </button>
           </div>
         </div>
       )}
 
       <AnimatePresence mode="wait">
-        {/* SCENE 0: CLASSIFIED ACCESS GATE */}
+        {/* SCENE 0: access screen */}
         {phase === 'gate' && (
           <motion.div
             key="gate"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.55 } }}
-            className="relative flex min-h-screen flex-col items-center justify-center px-4 py-12"
+            className="relative flex min-h-screen flex-col justify-end px-4 py-8 sm:px-12 sm:py-12"
           >
             <div
-              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-25"
+              className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
               style={{ backgroundImage: "url('/assets/sovereign-silhouette.jpg')" }}
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#030506]/95 via-[#030506]/75 to-[#030506]" />
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.14),transparent_60%)]" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-canvas via-canvas/70 to-canvas/10" />
 
-            <div className="sovereign-panel sovereign-pulse relative z-10 w-full max-w-2xl rounded-2xl p-6 sm:p-10">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4 font-mono-tech text-xs tracking-wider">
-                <div className="flex items-center gap-3">
-                  {canReturnToDashboard && onReturnToDashboard && (
-                    <button
-                      type="button"
-                      onClick={onReturnToDashboard}
-                      className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-slate-300 hover:border-slate-500 hover:text-white cursor-pointer"
-                    >
-                      ← Back to Case
-                    </button>
-                  )}
-                  <span className="text-slate-400">Digital Investigation Division</span>
-                </div>
-                <span className="inline-flex items-center gap-2 text-red-400">
-                  <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
-                  Archive Compromised
-                </span>
-              </div>
+            <div className="relative z-10 w-full max-w-xl">
+              <p className="text-sm text-ink-2">Digital Investigation Division · Case UF-047</p>
+              <h1 className="mt-2 text-4xl font-semibold leading-tight sm:text-6xl">The Unknown Files</h1>
+              <p className="mt-4 text-base leading-relaxed text-ink-2">
+                An intruder changed records in this archive. Find the records that you cannot trust.
+              </p>
+              <blockquote className="mt-4 border-l-2 border-line-strong pl-4 font-mono text-sm text-ink-2">
+                "If you're seeing this message, the archive has already been compromised..."
+              </blockquote>
 
-              <div className="py-8 text-center">
-                <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-950/50 px-3.5 py-1 font-mono-tech text-[10px] tracking-[0.26em] text-emerald-300">
-                  <Orbit className="h-3.5 w-3.5 animate-spin" style={{ animationDuration: '12s' }} />
-                  <span>MULTIVERSE CONTAINMENT PROTOCOL</span>
-                </div>
-
-                <h1 className="metallic-text font-display text-3xl font-bold tracking-[0.14em] sm:text-5xl">
-                  THE UNKNOWN FILES
-                </h1>
-                <p className="mt-2 font-mono-tech text-xs tracking-[0.22em] text-slate-400 sm:text-sm">
-                  A DIGITAL INVESTIGATION EXPERIENCE
-                </p>
-
-                <div className="my-7 h-px w-full bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
-
-                <p className="font-mono-tech text-lg font-semibold tracking-[0.18em] text-red-500 sm:text-2xl">
-                  CLASSIFIED ACCESS ONLY
-                </p>
-                <p className="mt-1.5 font-mono-tech text-xs tracking-[0.2em] text-slate-400">
-                  CASE NO. UF-047 · THREAT ENTITY: THE SOVEREIGN
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-emerald-800/50 bg-black/65 p-4 sm:p-5">
-                <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold tracking-widest text-emerald-400">
-                  <Radio className="h-3.5 w-3.5 animate-pulse" />
-                  <span>INCOMING TRANSMISSION</span>
-                </div>
-                <p className="mt-2 font-mono-tech text-sm italic text-slate-200">
-                  "If you're seeing this message, the archive has already been compromised..."
-                </p>
-              </div>
-
-              <div className="mt-6 flex flex-col gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleInitialize(true)}
-                  className="group relative flex w-full items-center justify-center gap-3 overflow-hidden rounded-lg border border-emerald-500/70 bg-gradient-to-r from-emerald-950/85 via-emerald-900/45 to-slate-900/90 px-6 py-4 font-mono-tech text-sm font-semibold tracking-[0.22em] text-white transition hover:border-emerald-400 hover:shadow-[0_0_34px_rgba(16,185,129,0.35)] cursor-pointer"
-                >
-                  <span>INITIALIZE INVESTIGATION</span>
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              <div className="mt-6 flex flex-wrap gap-2">
+                <button type="button" onClick={() => handleInitialize(true)} className="btn btn-primary !min-h-11 !px-5">
+                  <span>Start with sound</span>
+                  <ArrowRight />
                 </button>
+                <button type="button" onClick={() => handleInitialize(false)} className="btn !min-h-11">
+                  Start without sound
+                </button>
+                <button type="button" onClick={handleSkip} className="btn btn-quiet !min-h-11">
+                  Skip intro
+                </button>
+                {canReturnToDashboard && onReturnToDashboard && (
+                  <button type="button" onClick={onReturnToDashboard} className="btn btn-quiet !min-h-11">
+                    Return to the case
+                  </button>
+                )}
+              </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-mono-tech text-[11px] tracking-wider text-slate-400">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Headphones className="h-3.5 w-3.5 text-emerald-400" />
-                    HEADPHONES RECOMMENDED · AUDIO EXPERIENCE
-                  </span>
-                  <div className="flex flex-wrap items-center gap-3">
-                    {onDevicePreferenceChange && (
-                      <DeviceModeControl
-                        preference={devicePreference}
-                        activeMode={deviceMode}
-                        onChange={onDevicePreferenceChange}
-                        isFullscreen={isFullscreen}
-                        onToggleFullscreen={onToggleFullscreen}
-                        compact
-                      />
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => handleInitialize(false)}
-                      className="text-slate-400 underline-offset-4 hover:text-emerald-300 hover:underline cursor-pointer"
-                    >
-                      Run muted (subtitles only)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSkip}
-                      className="text-slate-400 underline-offset-4 hover:text-red-400 hover:underline cursor-pointer"
-                    >
-                      Skip to Command Centre →
-                    </button>
-                  </div>
-                </div>
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-[13px] text-ink-3">
+                <span className="inline-flex items-center gap-2">
+                  <Headphones className="h-4 w-4" strokeWidth={1.5} />
+                  Use headphones for the best sound
+                </span>
+                {onDevicePreferenceChange && (
+                  <DeviceModeControl
+                    preference={devicePreference}
+                    activeMode={deviceMode}
+                    onChange={onDevicePreferenceChange}
+                    isFullscreen={isFullscreen}
+                    onToggleFullscreen={onToggleFullscreen}
+                  />
+                )}
               </div>
             </div>
           </motion.div>
@@ -448,33 +382,21 @@ export default function CinematicIntro({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="relative flex min-h-screen flex-col items-center justify-center bg-[#020304] px-6 pt-16"
+            className="relative flex min-h-screen flex-col items-center justify-center bg-canvas px-6 pt-16"
           >
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.08),transparent_55%)]" />
-            <div className="relative z-10 w-full max-w-2xl font-mono-tech">
-              <div className="mb-6 flex items-center gap-3 text-emerald-400">
-                <Terminal className="h-5 w-5" />
-                <span className="text-sm tracking-[0.18em] sm:text-base">
-                  {typedTitle}
-                  <span className="ml-1 inline-block h-4 w-2 bg-emerald-400 animate-pulse shadow-[0_0_8px_#10b981]" />
-                </span>
-              </div>
-
-              <div className="space-y-2.5 rounded-xl border border-emerald-900/50 bg-[#050908]/90 p-5 text-xs shadow-[0_0_40px_rgba(16,185,129,0.08)] sm:text-sm">
+            <div className="relative z-10 w-full max-w-2xl font-mono">
+              <p className="mb-4 text-base text-ink">{typedTitle}</p>
+              <div className="panel space-y-2 p-4 text-sm">
                 {DIAG_LINES.slice(0, diagIndex).map((line, i) => (
                   <motion.div
                     key={line}
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    className={`flex items-start gap-2 ${
-                      line.includes('FRACTURED') || line.includes('ANOMALIES')
-                        ? 'text-red-400'
-                        : line.includes('SOVEREIGN')
-                        ? 'text-emerald-300'
-                        : 'text-slate-300'
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className={`flex items-start gap-3 ${
+                      line.includes('damaged') || line.includes('anomalies') ? 'text-danger' : 'text-ink-2'
                     }`}
                   >
-                    <span className="text-slate-500">[{String(i + 1).padStart(2, '0')}]</span>
+                    <span className="text-ink-3">{String(i + 1).padStart(2, '0')}</span>
                     <span>{line}</span>
                   </motion.div>
                 ))}
@@ -500,39 +422,15 @@ export default function CinematicIntro({
               style={{ backgroundImage: "url('/assets/multiverse-collapse.jpg')" }}
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/80 via-black/50 to-black" />
-            <div className="scan-beam pointer-events-none absolute inset-x-0 h-32 bg-gradient-to-b from-transparent via-emerald-500/25 to-transparent" />
 
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="intel-panel-red relative z-10 w-full max-w-xl rounded-2xl p-8 text-center"
-            >
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-red-500/70 bg-red-950/75">
-                <ShieldAlert className="h-7 w-7 text-red-500 animate-pulse" />
-              </div>
-
-              <p className="glitch-text font-mono-tech text-xs tracking-[0.28em] text-emerald-400">
-                DIMENSIONAL INTRUSION // SOVEREIGN SIGNATURE
-              </p>
-              <h2 className="glitch-text mt-3 font-display text-2xl font-bold tracking-wider text-white sm:text-3xl">
-                WARNING: UNAUTHORIZED ACCESS DETECTED
-              </h2>
-
-              <div className="mt-6 grid grid-cols-1 gap-3 border-t border-red-900/60 pt-5 font-mono-tech text-xs sm:grid-cols-2">
-                <div className="rounded border border-red-900/50 bg-black/70 p-3">
-                  <span className="block text-slate-400">ARCHIVE STATUS</span>
-                  <span className="mt-1 block font-bold tracking-widest text-red-400">
-                    COMPROMISED
-                  </span>
-                </div>
-                <div className="rounded border border-emerald-800/50 bg-black/70 p-3">
-                  <span className="block text-slate-400">CASE FILE</span>
-                  <span className="mt-1 block font-bold tracking-widest text-emerald-300">
-                    UF-047 // DOOMSDAY
-                  </span>
-                </div>
-              </div>
-            </motion.div>
+            <div className="panel relative z-10 w-full max-w-xl p-6 sm:p-8">
+              <p className="text-sm text-danger">Warning</p>
+              <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">Unauthorized access found</h2>
+              <dl className="fields -mx-4 mt-4 border-t border-line">
+                <div><dt>Archive status</dt><dd>Compromised</dd></div>
+                <div><dt>Case file</dt><dd className="font-mono">UF-047</dd></div>
+              </dl>
+            </div>
           </motion.div>
         )}
 
@@ -564,56 +462,41 @@ export default function CinematicIntro({
               />
             )}
 
-            {/* Emerald rift glow + dark obsidian vignette */}
-            <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.12),rgba(3,5,6,0.88)_75%)]" />
+            <div className="pointer-events-none fixed inset-0 bg-gradient-to-t from-canvas via-canvas/30 to-canvas/60" />
 
-            <div className="relative z-20 mx-auto mt-4 flex w-full max-w-4xl items-center justify-between rounded-xl border border-emerald-800/50 bg-black/70 px-4 py-2.5 font-mono-tech text-xs backdrop-blur-md">
-              <div className="flex items-center gap-2 text-emerald-400">
-                <AlertTriangle className="h-4 w-4 animate-pulse" />
-                <span>SOVEREIGN RIFT FEED // TRANSMISSION UF-047</span>
-              </div>
-              <span className="text-slate-300">
-                {audioFallbackMode ? 'TEXT TRANSCRIPT SYNC' : 'NARRATOR STREAM ACTIVE'}
-              </span>
+            <div className="relative z-20 mx-auto mt-4 flex w-full max-w-3xl items-center justify-between gap-3 text-[13px] text-ink-2">
+              <span>Message from The Sovereign</span>
+              <span>{audioFallbackMode ? 'Text only' : 'Narration on'}</span>
             </div>
 
             <div className="relative z-20 my-auto flex flex-col items-center text-center">
-              <div className="rounded-full border border-emerald-500/40 bg-black/65 px-5 py-2 font-mono-tech text-[11px] tracking-[0.28em] text-emerald-300 backdrop-blur-sm">
-                REALITY INTEGRITY FAILING · 2049
-              </div>
-              <h2 className="metallic-text mt-4 max-w-2xl font-display text-2xl font-bold tracking-wide sm:text-4xl">
+              <h2 className="max-w-2xl text-2xl font-semibold leading-snug sm:text-4xl">
                 "Some lies are designed to look like the truth."
               </h2>
             </div>
 
             <div className="relative z-20 mx-auto w-full max-w-3xl">
-              <div className="sovereign-panel rounded-2xl p-5">
-                <div className="mb-2 flex items-center justify-between font-mono-tech text-[11px] text-slate-400">
-                  <span className="text-emerald-400">COMMAND NARRATION</span>
+              <div className="panel !bg-sheet/90 p-4">
+                <div className="mb-2 flex items-center justify-between text-xs text-ink-3">
+                  <span>Narration</span>
                   <span>{Math.round(narrationProgress)}%</span>
                 </div>
                 <p
-                  className={`min-h-[3.5rem] text-center font-medium leading-relaxed text-slate-100 ${
+                  className={`min-h-[3.5rem] text-center leading-relaxed ${
                     deviceMode === 'tv' ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'
                   }`}
                 >
-                  {currentSub || 'Establishing dimensional voice stream...'}
+                  {currentSub || 'Loading the narration...'}
                 </p>
-                <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-900">
-                  <div
-                    className="h-full bg-gradient-to-r from-red-600 via-emerald-500 to-slate-200 transition-all duration-200"
-                    style={{ width: `${narrationProgress}%` }}
-                  />
+                <div className="mt-3 h-1 w-full overflow-hidden bg-line">
+                  <div className="h-full bg-accent" style={{ width: `${narrationProgress}%` }} />
                 </div>
               </div>
               {narrationEnded && (
                 <div className="mt-3 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setPhase('reveal')}
-                    className="font-mono-tech text-xs text-emerald-400 underline cursor-pointer"
-                  >
-                    Proceed to Mission Reveal →
+                  <button type="button" onClick={() => setPhase('reveal')} className="btn">
+                    <span>Continue</span>
+                    <ArrowRight />
                   </button>
                 </div>
               )}
@@ -634,44 +517,29 @@ export default function CinematicIntro({
               className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-45"
               style={{ backgroundImage: "url('/assets/sovereign-silhouette.jpg')" }}
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/85 via-black/60 to-black" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-canvas/80 via-canvas/60 to-canvas" />
 
             <motion.div
-              initial={{ y: 20, opacity: 0 }}
+              initial={{ y: 8, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 0.65 }}
-              className="sovereign-panel relative z-10 max-w-2xl rounded-2xl p-8 sm:p-12"
+              transition={{ duration: 0.3 }}
+              className="relative z-10 max-w-xl"
             >
-              <span className="inline-block rounded border border-red-500/50 bg-red-950/60 px-3.5 py-1 font-mono-tech text-xs tracking-[0.22em] text-red-300">
-                STATUS: INVESTIGATION REQUIRED
-              </span>
-
-              <h1 className="metallic-text mt-5 font-display text-4xl font-bold tracking-[0.14em] sm:text-5xl">
-                THE UNKNOWN FILES
-              </h1>
-              <p className="mt-2 font-mono-tech text-sm tracking-[0.24em] text-slate-300">
-                CASE NO. UF-047 · INCURSION ARCHIVE
+              <p className="text-sm text-ink-2">Case UF-047</p>
+              <h1 className="mt-2 text-4xl font-semibold leading-tight sm:text-5xl">Find the false records</h1>
+              <p className="mt-4 text-base leading-relaxed text-ink-2">
+                The Sovereign changed seven records in the Helios-Vanguard archive. Examine each record. Report the items that you cannot trust.
               </p>
-
-              <div className="my-6 h-px bg-gradient-to-r from-transparent via-emerald-500/60 to-transparent" />
-
-              <p className="font-mono-tech text-base font-semibold tracking-[0.18em] text-emerald-400 sm:text-lg">
-                OBJECTIVE: FIND THE IMPOSTERS.
-              </p>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300">
-                Seven manipulated records bear the hidden trace of <strong className="text-emerald-300">The Sovereign</strong> inside the recovered Helios-Vanguard archive. Enter the Command Centre, inspect every file, and expose what does not belong.
-              </p>
-
               <button
                 type="button"
                 onClick={() => {
                   soundEngine.playTransition();
                   onComplete();
                 }}
-                className="mt-8 inline-flex items-center justify-center gap-3 rounded-lg border border-emerald-500/80 bg-emerald-600/20 px-8 py-4 font-mono-tech text-sm font-semibold tracking-[0.2em] text-white transition hover:bg-emerald-600/35 hover:shadow-[0_0_34px_rgba(16,185,129,0.4)] cursor-pointer"
+                className="btn btn-primary mt-6 !min-h-11 !px-5"
               >
-                <span>ENTER THE INVESTIGATION</span>
-                <ArrowRight className="h-4 w-4" />
+                <span>Open the case</span>
+                <ArrowRight />
               </button>
             </motion.div>
           </motion.div>

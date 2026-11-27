@@ -9,13 +9,11 @@ import {
   HelpCircle,
   KeyRound,
   RotateCcw,
-  Shield,
   Users,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import CinematicIntro from './components/CinematicIntro';
-import ParticleField from './components/ParticleField';
 import CaseOverview from './components/CaseOverview';
 import EvidenceRoom from './components/EvidenceRoom';
 import SuspectProfiles from './components/SuspectProfiles';
@@ -29,9 +27,9 @@ import { soundEngine } from './utils/soundEngine';
 import { moveFocusSpatially, useDeviceMode } from './utils/useDeviceMode';
 
 const TABS = [
-  { id: 'overview', label: 'Overview', shortLabel: 'Case', icon: Activity },
+  { id: 'overview', label: 'Overview', shortLabel: 'Overview', icon: Activity },
   { id: 'evidence', label: 'Evidence Room', shortLabel: 'Evidence', icon: FolderSearch },
-  { id: 'suspects', label: 'Personnel', shortLabel: 'Roster', icon: Users },
+  { id: 'suspects', label: 'Personnel', shortLabel: 'Personnel', icon: Users },
   { id: 'archive', label: 'Web Archive', shortLabel: 'Archive', icon: Globe },
   { id: 'report', label: 'Report', shortLabel: 'Report', icon: FileText },
 ];
@@ -213,8 +211,7 @@ export default function App() {
 
   if (!introDone) {
     return (
-      <div className={deviceClass}>
-        <ParticleField intensity="high" />
+      <div className={`${deviceClass} theme-dark`}>
         <CinematicIntro
           muted={muted}
           onToggleMute={handleToggleMute}
@@ -244,217 +241,143 @@ export default function App() {
       : 'Overview';
 
   const isMobileLayout = deviceMode === 'mobile';
+  const activeLabel = TABS.find((t) => t.id === activeTab)?.label;
+  const countFor = (id) =>
+    id === 'evidence'
+      ? `${inspectedIds.length}/${EVIDENCE_ITEMS.length}`
+      : id === 'report'
+      ? `${Object.keys(findings).length}/${EVIDENCE_ITEMS.length}`
+      : null;
+
+  const openTab = (id) => {
+    soundEngine.playClick();
+    navigateToTab(id);
+  };
+
+  const tools = [
+    {
+      label: muted ? 'Sound off' : 'Sound on',
+      icon: muted ? VolumeX : Volume2,
+      run: () => handleToggleMute(),
+    },
+    { label: 'Guide', icon: HelpCircle, run: () => setHelpOpen(true) },
+    { label: 'Replay intro', icon: RotateCcw, run: () => setIntroDone(false) },
+    { label: 'Organizer', icon: KeyRound, run: () => setOrganizerOpen(true) },
+  ];
+
+  const toolButtons = (compact) =>
+    tools.map(({ label, icon: Icon, run }) => (
+      <button
+        key={label}
+        type="button"
+        onClick={() => {
+          soundEngine.playClick();
+          run();
+        }}
+        aria-label={label}
+        title={label}
+        className={compact ? 'btn btn-quiet' : 'nav-row'}
+      >
+        <Icon />
+        {!compact && <span>{label}</span>}
+      </button>
+    ));
+
+  const deviceControl = (
+    <DeviceModeControl
+      preference={devicePreference}
+      activeMode={deviceMode}
+      onChange={setDevicePreference}
+      isFullscreen={isFullscreen}
+      onToggleFullscreen={toggleFullscreen}
+    />
+  );
+
+  const brand = (
+    <div>
+      <h1 className="text-[15px] font-semibold leading-tight">The Unknown Files</h1>
+      <p className="font-mono text-xs text-ink-3">Case {CASE_META.caseId}</p>
+    </div>
+  );
 
   return (
-    <div
-      className={`${deviceClass} relative min-h-screen bg-[#07080a] text-slate-100 ${
-        isMobileLayout ? 'pb-20' : 'pb-20 sm:pb-6'
-      }`}
-    >
-      <ParticleField />
-      <div className="scanlines pointer-events-none fixed inset-0 z-10 opacity-15" />
-
-      {/* Clean Adaptive Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#090b0f]/95 backdrop-blur-md">
-        <div className="tv-container mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-700 bg-[#11151c]">
-              <Shield className="h-4 w-4 text-emerald-400" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-display text-sm font-bold tracking-[0.08em] text-slate-100 sm:text-base">
-                  THE UNKNOWN FILES
-                </h1>
-                <span className="rounded border border-red-800/60 bg-red-950/50 px-2 py-0.5 font-mono-tech text-[10px] font-medium text-red-300">
-                  {CASE_META.caseId}
-                </span>
-              </div>
-              <p className="hidden font-mono-tech text-[10px] tracking-wider text-slate-400 sm:block">
-                {CASE_META.department} · {CASE_META.roundLabel}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Device Adaptor Switcher */}
-            <DeviceModeControl
-              preference={devicePreference}
-              activeMode={deviceMode}
-              onChange={setDevicePreference}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={toggleFullscreen}
-              compact
-            />
-
-            <div className="hidden items-center gap-2 rounded-md border border-slate-800 bg-[#0d1016] px-3 py-1.5 font-mono-tech text-[11px] xl:flex">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  evaluationResult ? 'bg-emerald-400' : 'bg-red-500 animate-pulse'
-                }`}
-              />
-              <span className="text-slate-300">
-                {evaluationResult
-                  ? 'Case Closed'
-                  : `${Object.keys(findings).length}/${EVIDENCE_ITEMS.length} Logged`}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleToggleMute()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#101319] px-2.5 py-1.5 font-mono-tech text-xs text-slate-300 hover:border-slate-600 hover:text-white cursor-pointer"
-              title="Toggle audio"
-            >
-              {muted ? (
-                <VolumeX className="h-3.5 w-3.5 text-red-400" />
-              ) : (
-                <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
-              )}
-              <span className="hidden md:inline">{muted ? 'Muted' : 'Audio'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                setHelpOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#101319] px-2.5 py-1.5 font-mono-tech text-xs text-slate-300 hover:border-slate-600 hover:text-white cursor-pointer"
-              title="Investigation & Device Guide"
-            >
-              <HelpCircle className="h-3.5 w-3.5 text-slate-400" />
-              <span className="hidden md:inline">Guide</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                setIntroDone(false);
-              }}
-              className="hidden items-center gap-1.5 rounded-md border border-slate-800 bg-[#101319] px-2.5 py-1.5 font-mono-tech text-xs text-slate-300 hover:border-slate-600 hover:text-white sm:inline-flex cursor-pointer"
-              title="Replay opening briefing"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Briefing</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                setOrganizerOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#12161e] px-2.5 py-1.5 font-mono-tech text-xs text-slate-200 hover:border-emerald-500/60 cursor-pointer"
-              title="Organizer Answer Key"
-            >
-              <KeyRound className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="hidden md:inline">Organizer</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Desktop / Laptop / TV Top Navigation Tabs */}
+    <div className={`${deviceClass} min-h-screen bg-canvas text-ink`}>
+      <div className="flex min-h-screen">
         {!isMobileLayout && (
-          <div className="hidden border-t border-slate-800/70 bg-[#07090d] sm:block">
-            <div className="tv-container mx-auto flex max-w-7xl overflow-x-auto px-4 sm:px-6">
+          <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r border-line bg-sheet p-4 md:flex">
+            {brand}
+            <nav aria-label="Case sections" className="space-y-1">
               {TABS.map((tab, idx) => {
                 const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => {
-                      soundEngine.playClick();
-                      navigateToTab(tab.id);
-                    }}
-                    className={`relative flex shrink-0 items-center gap-2 px-4 py-3 text-xs font-medium tracking-wide transition cursor-pointer ${
-                      isActive ? 'text-white' : 'text-slate-400 hover:text-slate-200'
-                    }`}
+                    onClick={() => openTab(tab.id)}
+                    aria-current={activeTab === tab.id ? 'page' : undefined}
+                    className="nav-row"
                   >
-                    <Icon
-                      className={`h-3.5 w-3.5 ${
-                        isActive ? 'text-emerald-400' : 'text-slate-500'
-                      }`}
-                    />
-                    <span>{tab.label}</span>
-                    {deviceMode === 'tv' && (
-                      <span className="rounded border border-slate-800 px-1 font-mono-tech text-[9px] text-slate-500">
-                        {idx + 1}
-                      </span>
+                    <Icon />
+                    <span className="flex-1">{tab.label}</span>
+                    {countFor(tab.id) && (
+                      <span className="font-mono text-xs text-ink-3">{countFor(tab.id)}</span>
                     )}
-                    {tab.id === 'evidence' && (
-                      <span className="rounded bg-slate-800/90 px-1.5 py-0.5 font-mono-tech text-[10px] text-slate-300">
-                        {inspectedIds.length}/7
-                      </span>
-                    )}
-                    {tab.id === 'report' && (
-                      <span className="rounded bg-emerald-950/70 px-1.5 py-0.5 font-mono-tech text-[10px] text-emerald-300">
-                        {Object.keys(findings).length}/7
-                      </span>
-                    )}
-                    {isActive && (
-                      <motion.div
-                        layoutId="activeTabIndicator"
-                        className="absolute right-0 bottom-0 left-0 h-0.5 bg-emerald-500"
-                      />
-                    )}
+                    <kbd>{idx + 1}</kbd>
                   </button>
                 );
               })}
+            </nav>
+            <div className="mt-auto space-y-3">
+              <div className="space-y-1">{toolButtons(false)}</div>
+              <div className="border-t border-line pt-3">{deviceControl}</div>
             </div>
-          </div>
+          </aside>
         )}
-      </header>
 
-      {/* Main Content */}
-      <main className="tv-container tv-overscan-pad relative z-20 mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        {/* Universal Page Back & Breadcrumb Bar */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          {activeTab !== 'overview' ? (
-            <button
-              type="button"
-              onClick={handleGoBack}
-              className="inline-flex items-center gap-2 rounded-md border border-slate-800 bg-[#0d1015] px-3 py-1.5 font-mono-tech text-xs text-slate-300 transition hover:border-slate-600 hover:text-white cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Back to {previousTabLabel}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                setIntroDone(false);
-              }}
-              className="inline-flex items-center gap-2 rounded-md border border-slate-800/80 bg-[#0d1015] px-3 py-1.5 font-mono-tech text-xs text-slate-400 transition hover:border-slate-600 hover:text-slate-200 cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to Briefing Intro</span>
-            </button>
-          )}
-
-          <div className="flex items-center gap-3 font-mono-tech text-[11px] text-slate-500">
-            <span>
-              Mode: <strong className="uppercase text-slate-300">{deviceMode}</strong>
-            </span>
-            <span>·</span>
-            <span>
-              Case UF-047 / {TABS.find((t) => t.id === activeTab)?.label}
-            </span>
-          </div>
-        </div>
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18 }}
+        <div className="min-w-0 flex-1 pb-24 md:pb-8">
+          <header
+            className={`flex flex-wrap items-center justify-between gap-2 border-b border-line bg-sheet px-4 py-2 ${
+              isMobileLayout ? '' : 'md:hidden'
+            }`}
           >
+            {brand}
+            <div className="flex flex-wrap items-center gap-1">{toolButtons(true)}</div>
+            <div className="w-full">{deviceControl}</div>
+          </header>
+
+          <main className="tv-text tv-container tv-overscan-pad mx-auto max-w-6xl px-4 py-4 md:px-8">
+            <div className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={
+                  activeTab !== 'overview'
+                    ? handleGoBack
+                    : () => {
+                        soundEngine.playClick();
+                        setIntroDone(false);
+                      }
+                }
+                className="btn btn-quiet -ml-3"
+              >
+                <ArrowLeft />
+                <span>
+                  {activeTab !== 'overview' ? `Back to ${previousTabLabel}` : 'Back to intro'}
+                </span>
+              </button>
+              <p className="text-[13px] text-ink-3">
+                {CASE_META.caseId} / {activeLabel}
+                {evaluationResult ? ' · Report sent' : ''}
+              </p>
+            </div>
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.12 }}
+              >
             {activeTab === 'overview' && (
               <CaseOverview
                 onNavigate={handleNavigate}
@@ -498,13 +421,14 @@ export default function App() {
             )}
           </motion.div>
         </AnimatePresence>
-      </main>
+          </main>
+        </div>
+      </div>
 
-      {/* Sticky Thumb-Friendly Mobile Bottom Navigation Bar */}
       <nav
-        aria-label="Mobile navigation"
-        className={`safe-bottom-pad fixed right-0 bottom-0 left-0 z-30 border-t border-slate-800 bg-[#090b0f]/95 backdrop-blur-lg ${
-          isMobileLayout ? 'grid grid-cols-5' : 'grid grid-cols-5 sm:hidden'
+        aria-label="Case sections (mobile)"
+        className={`safe-bottom-pad fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-sheet ${
+          isMobileLayout ? '' : 'md:hidden'
         }`}
       >
         {TABS.map((tab) => {
@@ -514,15 +438,13 @@ export default function App() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                navigateToTab(tab.id);
-              }}
-              className={`flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium cursor-pointer ${
-                isActive ? 'text-emerald-400' : 'text-slate-400'
+              onClick={() => openTab(tab.id)}
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs cursor-pointer ${
+                isActive ? 'bg-selected font-semibold text-ink' : 'text-ink-3'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4 w-4" strokeWidth={1.5} />
               <span>{tab.shortLabel}</span>
             </button>
           );

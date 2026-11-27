@@ -2,20 +2,20 @@
 
 export const CASE_META = {
   caseId: 'UF-047',
-  title: 'THE MISSING IDENTITY',
+  title: 'The missing identity',
   department: 'Digital Investigation Division',
-  classification: 'RESTRICTED ACCESS',
-  roundLabel: 'ROUND 01 · SPOT THE IMPOSTER',
-  tagline: 'NOT EVERYTHING YOU SEE IS REAL.',
+  classification: 'Restricted',
+  roundLabel: 'Round 01: Spot the imposter',
+  tagline: 'Do not trust all that you see.',
   recoveredDate: '2049-11-17 03:42 UTC',
   subjectOrganization: 'Helios-Vanguard',
   briefing:
-    'A restricted digital archive was discovered containing multiple records from an unknown organization. Initial verification suggests that some records have been manipulated. Your task is to inspect the archive and identify the information that cannot be trusted.',
+    'We found a restricted digital archive with records from an unknown organization. First checks show that a person changed some records. Examine the archive. Find the information that you cannot trust.',
   objectives: [
-    'Inspect all seven recovered digital evidence packets (E-01 through E-07).',
-    'Cross-reference personnel records in Suspect Profiles against the archived Web Portal.',
-    'Examine URLs, corporate identities, timestamps, certificates, external links, and visual media.',
-    'Submit each Evidence ID with your verdict and forensic reasoning in the Investigation Report.',
+    'Examine all seven evidence items, E-01 to E-07.',
+    'Compare the Personnel records with the Web Archive.',
+    'Examine addresses, company data, times, certificates, links and photos.',
+    'In the Report, give a verdict and a reason for each evidence ID.',
   ],
 };
 
@@ -23,14 +23,14 @@ export const EVIDENCE_ITEMS = [
   {
     id: 'E-01',
     code: 'E-01',
-    title: 'THE SUSPICIOUS ADDRESS',
-    category: 'Network & Gateway Capture',
-    shortDesc: 'Recovered portal routing headers and archived login verification gateway URI.',
+    title: 'The suspicious address',
+    category: 'Network and gateway capture',
+    shortDesc: 'Routing headers from the portal and the saved address of the login gateway.',
     timestamp: '2049-11-14 14:18:04 UTC',
     sourceNode: 'EDGE-PROXY-02 (GENEVA)',
     previewImage: '/assets/dimensional-portal.jpg',
     inspectionHint:
-      'Compare the official internal domain referenced in recovered memos against the destination URL embedded in the archived portal gateway.',
+      'Compare the domain in the internal memo with the link target in the saved portal.',
     artifactType: 'network-capture',
     artifactData: {
       officialMemoHeader: {
@@ -51,14 +51,14 @@ export const EVIDENCE_ITEMS = [
   {
     id: 'E-02',
     code: 'E-02',
-    title: 'THE ALTERED IDENTITY',
-    category: 'Corporate Registry & Charter',
-    shortDesc: 'Notarized corporate founding charter recovered from cold vault storage.',
+    title: 'The altered identity',
+    category: 'Company registry and charter',
+    shortDesc: 'Notarized company charter from offline vault storage.',
     timestamp: '2041-09-02 09:00:00 UTC',
     sourceNode: 'COLD-VAULT-01 (OFFLINE BACKUP)',
     previewImage: '/assets/abandoned-intel-facility.jpg',
     inspectionHint:
-      'Cross-check this offline corporate charter against the organization name, registration ID, founding year, and headquarters shown on the Web Archive.',
+      'Compare the name, registration ID, year and headquarters with the data in the Web Archive.',
     artifactType: 'charter-record',
     artifactData: {
       documentNumber: 'CH-REG-2041-88412',
@@ -74,18 +74,18 @@ export const EVIDENCE_ITEMS = [
   {
     id: 'E-03',
     code: 'E-03',
-    title: 'THE UNKNOWN INVESTIGATOR',
-    category: 'Personnel Clearance Audit',
-    shortDesc: 'Badge issuance log and HR terminal directory extract for archival auditors.',
+    title: 'The unknown investigator',
+    category: 'Staff clearance audit',
+    shortDesc: 'Badge log and staff directory data for archive auditors.',
     timestamp: '2049-11-14 13:55:19 UTC',
     sourceNode: 'IAM-DIR-03 (ACCESS CONTROL)',
     previewImage: '/assets/sovereign-silhouette.jpg',
     inspectionHint:
-      'Inspect every auditor’s badge issuance date, academic/employment timeline, and assigned internal terminal node in Suspect Profiles & the Web Archive Team page.',
+      'Examine badge dates, study and work history, and nodes. Use Personnel and the Web Archive Team page.',
     artifactType: 'iam-audit',
     artifactData: {
       auditNote:
-        'Automated HR sync flagged one credential entry for manual review prior to network isolation. Compare fields carefully across all five personnel records.',
+        'Before network isolation, the automatic staff check marked one entry for review. Compare all fields in the five records.',
       directoryExtract: [
         {
           badge: 'DIV-4102',
@@ -133,14 +133,14 @@ export const EVIDENCE_ITEMS = [
   {
     id: 'E-04',
     code: 'E-04',
-    title: 'THE CONTRADICTORY RECORD',
-    category: 'System Security & Kernel Log',
-    shortDesc: 'Raw firewall and intrusion-prevention log captured from Core Node 07.',
+    title: 'The contradictory record',
+    category: 'System security log',
+    shortDesc: 'Firewall and intrusion log from Core Node 07.',
     timestamp: '2049-11-14 14:39:28 UTC',
     sourceNode: 'SYS-SCAN v4.2 // NODE 07',
     previewImage: '/assets/multiverse-destruction.jpg',
     inspectionHint:
-      'Compare the timestamps and events inside this internal kernel log with the official November 14 press bulletin in the Web Archive News & Updates section.',
+      'Compare the times and events in this log with the November 14 bulletin on the Web Archive News page.',
     artifactType: 'system-log',
     artifactData: {
       systemHeader: 'SYS.SCAN v4.2 // NODE 07 // DEEP INTEGRITY SCAN',
@@ -176,14 +176,14 @@ export const EVIDENCE_ITEMS = [
   {
     id: 'E-05',
     code: 'E-05',
-    title: 'THE EXTERNAL CONNECTION',
-    category: 'Outbound Telemetry Trace',
-    shortDesc: 'Intercepted download request triggered by an embedded Web Archive document link.',
+    title: 'The external connection',
+    category: 'Outbound traffic trace',
+    shortDesc: 'Blocked download request from a document link in the Web Archive.',
     timestamp: '2049-11-14 16:28:51 UTC',
     sourceNode: 'EGRESS-TAP-09',
     previewImage: '/assets/multiverse-collapse.jpg',
     inspectionHint:
-      'Inspect the actual destination protocol, domain, and query parameters of the "Compliance Audit PDF / Transparency Mirror" links on the Web Archive News and Contact pages.',
+      'Examine the audit download links on the News and Contact pages. Examine the protocol, domain and parameters.',
     artifactType: 'outbound-trace',
     artifactData: {
       labeledButtonText: 'Download Official Q4 Compliance Audit (PDF)',
@@ -193,20 +193,20 @@ export const EVIDENCE_ITEMS = [
       protocol: 'HTTP/1.1 (UNENCRYPTED)',
       contentTypeReturned: 'application/octet-stream (payload quarantined by sandbox)',
       notes:
-        'Link is styled identically to internal document downloads across the archived News and Contact pages.',
+        'On the News and Contact pages, this link looks the same as an internal document download.',
     },
   },
   {
     id: 'E-06',
     code: 'E-06',
-    title: 'THE FALSE SECURITY CLAIM',
-    category: 'TLS / Cryptographic Certificate Dump',
-    shortDesc: 'Parsed X.509 certificate payload extracted behind the portal trust badge.',
+    title: 'The false security claim',
+    category: 'TLS certificate data',
+    shortDesc: 'X.509 certificate data from behind the portal security seal.',
     timestamp: '2049-11-15 08:11:02 UTC',
     sourceNode: 'CRYPTO-VERIFIER-01',
     previewImage: '/assets/abandoned-intel-facility.jpg',
     inspectionHint:
-      'Compare what the Web Archive security seal claims on screen against the actual parsed X.509 certificate fields below.',
+      'Compare the text of the security seal with the certificate fields below.',
     artifactType: 'cert-dump',
     artifactData: {
       displayedSealText:
@@ -225,14 +225,14 @@ export const EVIDENCE_ITEMS = [
   {
     id: 'E-07',
     code: 'E-07',
-    title: 'THE HIDDEN INCONSISTENCY',
-    category: 'Visual & EXIF Forensic Capture',
-    shortDesc: 'Recovered surveillance frame & access memo submitted as night-shift alibi evidence.',
+    title: 'The hidden inconsistency',
+    category: 'Photo and file data',
+    shortDesc: 'Camera image and access memo that a person filed as proof for the night shift.',
     timestamp: '2049-11-14 23:15:00 CET',
     sourceNode: 'GATE-B-CAM-04',
     previewImage: '/assets/facility-surveillance.jpg',
     inspectionHint:
-      'Use the forensic magnifier and metadata inspector on the image below. Examine lighting, shadows, visible clock time, and EXIF camera details against the filed caption.',
+      'Enlarge the photo and open the file data. Compare the light, shadows, clock and camera data with the claim.',
     artifactType: 'forensic-image',
     artifactData: {
       filedCaption: 'Geneva Archive Vault — Gate B · Night Watch Shift Entry',
@@ -247,7 +247,7 @@ export const EVIDENCE_ITEMS = [
         sha256: '4d91c7b8802e114f90ac83d1e70944b2f01891a2',
       },
       memoExcerpt:
-        'Attached visual confirmation shows Gate B atrium quiet during late-night shift handover on November 14, 2049 at 23:15 CET. No daytime personnel present.',
+        'The attached photo shows a quiet Gate B atrium during the night shift change on November 14, 2049 at 23:15 CET. No day staff were there.',
     },
   },
 ];
@@ -263,8 +263,8 @@ export const SUSPECT_PROFILES = [
     education: 'M.Sc. Information Security, ETH Zurich (Class of 2038)',
     assignedNode: 'Node 04-GENEVA',
     clearance: 'LEVEL 04 · VERIFIED',
-    bio: 'Leads long-term cryptographic preservation for Helios-Vanguard Civic Infrastructure Group. Initiated emergency cold-storage lock on Nov 14 after detecting anomalous routing.',
-    recentActivity: 'Archived offline Charter CH-REG-2041-88412 prior to network compromise.',
+    bio: 'Controls long-term cryptographic storage for Helios-Vanguard Civic Infrastructure Group. Locked cold storage on Nov 14 after strange routing.',
+    recentActivity: 'Moved Charter CH-REG-2041-88412 to offline storage before the network attack.',
   },
   {
     id: 'P-02',
@@ -276,8 +276,8 @@ export const SUSPECT_PROFILES = [
     education: 'B.Eng. Distributed Systems, EPFL (Class of 2041)',
     assignedNode: 'Node 07-GENEVA',
     clearance: 'LEVEL 03 · VERIFIED',
-    bio: 'Maintains core telemetry firewalls across Geneva clusters. Authored the SYS.SCAN v4.2 kernel monitor that caught the Nov 14 intrusion.',
-    recentActivity: 'Triggered Protocol ED-791-A isolation when external IP 203.0.113.43 connected.',
+    bio: 'Maintains the telemetry firewalls of the Geneva clusters. Wrote the SYS.SCAN v4.2 monitor that found the Nov 14 intrusion.',
+    recentActivity: 'Started Protocol ED-791-A isolation when external IP 203.0.113.43 connected.',
   },
   {
     id: 'P-03',
@@ -289,8 +289,8 @@ export const SUSPECT_PROFILES = [
     education: 'Ph.D. Digital Forensics, Oxford (Class of 2041)',
     assignedNode: 'Node 00-BLACKSITE',
     clearance: 'LEVEL 05 · UNVERIFIED SYNC',
-    bio: 'Joined Helios-Vanguard in 2035 following doctoral research completed in 2041. Oversaw late-night Nov 14 web snapshot updates and transparency mirror deployments.',
-    recentActivity: 'Uploaded Gate B surveillance still (E-07) and authorized Nov 14 maintenance bulletin.',
+    bio: 'Joined Helios-Vanguard in 2035 after doctoral research that ended in 2041. Supervised the late-night web updates and mirror setup on Nov 14.',
+    recentActivity: 'Uploaded the Gate B camera image (E-07) and approved the Nov 14 maintenance bulletin.',
   },
   {
     id: 'P-04',
@@ -302,8 +302,8 @@ export const SUSPECT_PROFILES = [
     education: 'M.Sc. Applied Cryptography, University of Tokyo (Class of 2043)',
     assignedNode: 'Node 09-GENEVA',
     clearance: 'LEVEL 03 · VERIFIED',
-    bio: 'Audits TLS certificates and hardware security modules. Flagged discrepancies between public trust seals and backend X.509 payloads.',
-    recentActivity: 'Exported raw certificate dump E-06 for external investigation review.',
+    bio: 'Audits TLS certificates and hardware security modules. Reported differences between public seals and server X.509 data.',
+    recentActivity: 'Exported certificate data E-06 for an external review.',
   },
   {
     id: 'P-05',
@@ -315,8 +315,8 @@ export const SUSPECT_PROFILES = [
     education: 'B.A. Media & Civic Policy, Geneva Institute (Class of 2044)',
     assignedNode: 'Node 11-GENEVA',
     clearance: 'LEVEL 02 · VERIFIED',
-    bio: 'Coordinates civic transparency notices. Reported being locked out of the CMS publishing queue between 14:30 and 17:00 UTC on Nov 14.',
-    recentActivity: 'Disputed authorship of the Nov 14 "Zero Downtime" press bulletin.',
+    bio: 'Manages public transparency notices. Reported no access to the CMS publish queue from 14:30 to 17:00 UTC on Nov 14.',
+    recentActivity: 'Said that another person wrote the Nov 14 "Zero Downtime" bulletin.',
   },
 ];
 
@@ -333,37 +333,37 @@ export const WEB_ARCHIVE_DATA = {
     {
       id: 'news-1',
       date: 'November 14, 2049 · 18:15 UTC',
-      tag: 'OPERATIONAL STATUS',
-      title: 'Routine Maintenance Completed — Zero Downtime Verified',
+      tag: 'Operation status',
+      title: 'Routine maintenance complete: zero downtime verified',
       author: 'Office of Archival Continuity',
       excerpt:
-        'All Helios-Vanguard archival nodes operated at 100% continuity between 14:00 and 18:00 UTC today with zero downtime and zero external network connections.',
+        'Today, all Helios-Vanguard archive nodes operated from 14:00 to 18:00 UTC. There was zero downtime. There were zero external network connections.',
       body:
-        'Following our scheduled afternoon diagnostics on November 14, 2049 (14:00–18:00 UTC), systems engineering confirms uninterrupted availability across Node 07 and all regional clusters. No external IP sessions, malware alerts, or emergency isolations occurred during this window. Full transparency logs are available via our compliance mirror.',
+        'We did planned tests on November 14, 2049 (14:00–18:00 UTC). Node 07 and all regional clusters stayed available. There were no external IP sessions, malware alerts or emergency isolations. Get the full logs from our compliance mirror.',
       hasAuditLink: true,
     },
     {
       id: 'news-2',
       date: 'November 08, 2049 · 10:00 UTC',
-      tag: 'INFRASTRUCTURE',
-      title: 'Annual Civic Grid Telemetry Report Published',
+      tag: 'Infrastructure',
+      title: 'Annual civic grid telemetry report published',
       author: 'Elena Rostova, Director of Archival Integrity',
       excerpt:
-        'Public energy and municipal archive synchronization metrics across 14 European partner cities reached 99.98% uptime in Q3 2049.',
+        'In Q3 2049, uptime for energy and city archive data in 14 European partner cities was 99.98%.',
       body:
-        'Our municipal telemetry nodes continue to preserve immutable environmental and grid resilience archives under the 2034 Geneva Civic Charter. Independent verification portals remain hosted exclusively on heliosvanguard.org.',
+        'Our city nodes keep permanent environment and power grid archives under the 2034 Geneva Civic Charter. All verification portals stay only on heliosvanguard.org.',
       hasAuditLink: false,
     },
     {
       id: 'news-3',
       date: 'October 27, 2049 · 14:30 UTC',
-      tag: 'GOVERNANCE',
-      title: 'Cold-Vault Cryptographic Key Rotation Schedule',
+      tag: 'Governance',
+      title: 'Key rotation schedule for the cold vaults',
       author: 'Sora Takahashi, Cryptographic Compliance',
       excerpt:
-        'Annual hardware key ceremony completed for Geneva cold-storage vaults without service interruption.',
+        'We completed the annual hardware key procedure for the Geneva vaults. Service did not stop.',
       body:
-        'All production web gateways must enforce TLS 1.3+ with valid SwissNIC-issued domain certificates for heliosvanguard.org. Any legacy SHA-1 or self-signed certificates are strictly prohibited.',
+        'All production web gateways must use TLS 1.3 or later with valid SwissNIC certificates for heliosvanguard.org. Do not use old SHA-1 or self-signed certificates.',
       hasAuditLink: false,
     },
   ],

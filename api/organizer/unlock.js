@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     if (String(body.passkey || '').trim() !== getOrganizerPasskey()) {
       return res.status(401).json({
         authorized: false,
-        error: 'Invalid organizer clearance passkey.',
+        error: 'The passkey is not correct.',
       });
     }
     const answerKey = loadAnswerKey();

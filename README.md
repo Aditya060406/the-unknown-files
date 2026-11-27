@@ -1,34 +1,51 @@
-# THE UNKNOWN FILES — CASE UF-047
+# The Unknown Files: case UF-047
 
-**Round 01 · Spot the Imposter · Digital Investigation Division**
+This is a mystery game for round 01, "Spot the imposter". The player examines seven evidence items. The player then reports the items that are not correct. The server calculates the score.
 
-A cinematic, voice-led, Doomsday-inspired multiverse mystery investigation built with React, Vite, Tailwind CSS, Framer Motion, Lucide Icons, and local offline media assets.
+The case workspace looks like the internal records system of an agency. The game starts with a video introduction with voice narration.
 
-## Running Locally
+Technology: React, Vite, Tailwind CSS, Framer Motion and Lucide icons.
+
+## Start the game on your computer
 
 ```bash
 npm install
+```
+
+```bash
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Then open `http://localhost:5173`.
 
-## Architecture & Security
+## Media
 
-- **Local Offline Media Assets** (`public/assets/`):
-  - `intro-transmission.mp4`: Multi-scene Doomsday/Sovereign background trailer
-  - `narration.mp3`: Deep mature cinematic male voiceover paired with synced timestamps in `src/data/subtitles.json`
-  - `ambient-drone.mp3`: Low-frequency sub-bass atmosphere
-  - 6 bespoke 16:9 scenes (`multiverse-destruction.jpg`, `multiverse-collapse.jpg`, `sovereign-silhouette.jpg`, `dimensional-portal.jpg`, `abandoned-intel-facility.jpg`, `facility-surveillance.jpg`)
-- **Server-Side Answer Key & Scoring**:
-  - Local dev/preview middleware (`vite.config.js`) and Vercel Serverless Functions (`api/score.js`, `api/organizer/unlock.js`) share `server/evaluator.js` and `server/answerKey.json`.
-  - Answer explanations and passkeys are never bundled into participant frontend assets (`dist/`).
-- **Organizer Access**:
-  - Click **ORGANIZER** in the header (or press `Ctrl/Cmd + Shift + O`).
-  - Passkey defaults to `UF047-DIV-ADMIN` unless overridden by the `ORGANIZER_PASSKEY` environment variable in production.
+The folder `public/assets/` contains all video, audio and images:
 
-## GitHub Actions & Automatic Deployment
+- `intro-transmission.mp4`: the background video of the introduction.
+- `narration.mp3`: the voice narration. The file `src/data/subtitles.json` contains the subtitle times.
+- `ambient-drone.mp3`: the background sound.
+- Six images for the story and the evidence.
 
-Push to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
-1. Installs dependencies (`npm ci`), builds (`npm run build`), and verifies no organizer secrets appear in `dist/`.
-2. Automatically deploys to **Vercel** when repository secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` are configured (also configure `ORGANIZER_PASSKEY` in Vercel project environment variables).
+The fonts come from Google Fonts.
+
+## Answers and score
+
+- The answer key is in `server/answerKey.json`. Only server code reads it.
+- The local server (`vite.config.js`) and the Vercel functions (`api/`) use `server/evaluator.js`.
+- The deploy workflow searches `dist/` for the default passkey and one text from the answer key. The workflow stops if it finds one of them.
+
+## Organizer access
+
+1. Select **Organizer**, or push `Ctrl/Cmd + Shift + O`.
+2. Enter the passkey.
+
+The default passkey is `UF047-DIV-ADMIN`. For the live site, set the `ORGANIZER_PASSKEY` environment variable to a different value.
+
+## Automatic deployment
+
+A push to `main` starts [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
+
+1. The workflow installs the packages and builds the site.
+2. The workflow does the answer check.
+3. The workflow deploys the site to Vercel. This step needs the secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.

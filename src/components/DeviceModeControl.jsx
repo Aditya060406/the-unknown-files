@@ -1,10 +1,10 @@
-import { Maximize2, Minimize2, Monitor, Smartphone, Tv, Sparkles } from 'lucide-react';
+import { Maximize2, Minimize2, Monitor, Smartphone, Tv, ScanLine } from 'lucide-react';
 import { soundEngine } from '../utils/soundEngine';
 
 const MODES = [
-  { id: 'auto', label: 'Auto', icon: Sparkles },
+  { id: 'auto', label: 'Auto', icon: ScanLine },
   { id: 'mobile', label: 'Mobile', icon: Smartphone },
-  { id: 'desktop', label: 'PC', icon: Monitor },
+  { id: 'desktop', label: 'Computer', icon: Monitor },
   { id: 'tv', label: 'TV', icon: Tv },
 ];
 
@@ -14,18 +14,19 @@ export default function DeviceModeControl({
   onChange,
   isFullscreen,
   onToggleFullscreen,
-  compact = false,
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       <div
         role="group"
-        aria-label="Display mode selector"
-        className="inline-flex items-center rounded-md border border-slate-800 bg-[#0b0e14] p-0.5"
+        aria-label="Display mode"
+        className="inline-flex rounded border border-line-strong p-0.5"
       >
         {MODES.map((m) => {
           const Icon = m.icon;
           const selected = preference === m.id;
+          const label =
+            m.id === 'auto' ? `Automatic layout (now: ${activeMode})` : `${m.label} layout`;
           return (
             <button
               key={m.id}
@@ -34,19 +35,14 @@ export default function DeviceModeControl({
                 soundEngine.playClick();
                 onChange(m.id);
               }}
-              title={
-                m.id === 'auto'
-                  ? `Auto-detected: ${activeMode.toUpperCase()}`
-                  : `Switch to ${m.label} layout`
-              }
-              className={`inline-flex items-center gap-1 rounded px-2 py-1 font-mono-tech text-[11px] transition cursor-pointer ${
-                selected
-                  ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-700/60'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              title={label}
+              aria-label={label}
+              aria-pressed={selected}
+              className={`flex h-7 w-8 items-center justify-center rounded-sm cursor-pointer ${
+                selected ? 'bg-selected text-ink' : 'text-ink-3 hover:text-ink'
               }`}
             >
-              <Icon className="h-3 w-3" />
-              {(!compact || selected) && <span>{m.label}</span>}
+              <Icon className="h-4 w-4" strokeWidth={1.5} />
             </button>
           );
         })}
@@ -59,15 +55,11 @@ export default function DeviceModeControl({
             soundEngine.playClick();
             onToggleFullscreen();
           }}
-          title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen (TV / Cinema)'}
-          className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-[#101319] px-2.5 py-1.5 font-mono-tech text-xs text-slate-300 hover:border-slate-600 hover:text-white cursor-pointer"
+          title={isFullscreen ? 'Exit full screen' : 'Show full screen'}
+          aria-label={isFullscreen ? 'Exit full screen' : 'Show full screen'}
+          className="btn btn-quiet"
         >
-          {isFullscreen ? (
-            <Minimize2 className="h-3.5 w-3.5 text-emerald-400" />
-          ) : (
-            <Maximize2 className="h-3.5 w-3.5" />
-          )}
-          <span className="hidden xl:inline">{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
+          {isFullscreen ? <Minimize2 /> : <Maximize2 />}
         </button>
       )}
     </div>

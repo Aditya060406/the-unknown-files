@@ -53,7 +53,7 @@ function createApiMiddleware() {
         if (String(body.passkey || '').trim() !== getOrganizerPasskey()) {
           return sendJson(res, 401, {
             authorized: false,
-            error: 'Invalid organizer clearance passkey.',
+            error: 'The passkey is not correct.',
           });
         }
         return sendJson(res, 200, {
