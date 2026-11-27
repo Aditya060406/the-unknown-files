@@ -456,7 +456,7 @@ export default function CinematicIntro({
                 <Terminal className="h-5 w-5" />
                 <span className="text-sm tracking-[0.18em] sm:text-base">
                   {typedTitle}
-                  <span className="ml-1 inline-block h-4 w-2 bg-emerald-400 animate-pulse shadow-[0_0_8px_#10b981]" />
+                  <span className="ml-1 inline-block h-4 w-2 bg-emerald-400 animate-pulse" />
                 </span>
               </div>
 
@@ -500,7 +500,7 @@ export default function CinematicIntro({
               style={{ backgroundImage: "url('/assets/multiverse-collapse.jpg')" }}
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/80 via-black/50 to-black" />
-            <div className="scan-beam pointer-events-none absolute inset-x-0 h-32 bg-gradient-to-b from-transparent via-emerald-500/25 to-transparent" />
+            <div className="scan-beam pointer-events-none absolute inset-x-0 h-28 bg-gradient-to-b from-transparent via-emerald-500/12 to-transparent" />
 
             <motion.div
               initial={{ scale: 0.94, opacity: 0 }}

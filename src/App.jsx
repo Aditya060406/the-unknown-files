@@ -251,9 +251,6 @@ export default function App() {
         isMobileLayout ? 'pb-20' : 'pb-20 sm:pb-6'
       }`}
     >
-      <ParticleField />
-      <div className="scanlines pointer-events-none fixed inset-0 z-10 opacity-10" />
-
       {/* Clean Adaptive Header */}
       <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#090b0f]/95 backdrop-blur-md">
         <div className="tv-container mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
