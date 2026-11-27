@@ -23,15 +23,17 @@ import WebArchive from './components/WebArchive';
 import InvestigationReport from './components/InvestigationReport';
 import OrganizerModal from './components/OrganizerModal';
 import HelpModal from './components/HelpModal';
+import DeviceModeControl from './components/DeviceModeControl';
 import { CASE_META, EVIDENCE_ITEMS } from './data/caseData';
 import { soundEngine } from './utils/soundEngine';
+import { moveFocusSpatially, useDeviceMode } from './utils/useDeviceMode';
 
 const TABS = [
-  { id: 'overview', label: 'Overview', icon: Activity },
-  { id: 'evidence', label: 'Evidence Room', icon: FolderSearch },
-  { id: 'suspects', label: 'Personnel', icon: Users },
-  { id: 'archive', label: 'Web Archive', icon: Globe },
-  { id: 'report', label: 'Report', icon: FileText },
+  { id: 'overview', label: 'Overview', shortLabel: 'Case', icon: Activity },
+  { id: 'evidence', label: 'Evidence Room', shortLabel: 'Evidence', icon: FolderSearch },
+  { id: 'suspects', label: 'Personnel', shortLabel: 'Roster', icon: Users },
+  { id: 'archive', label: 'Web Archive', shortLabel: 'Archive', icon: Globe },
+  { id: 'report', label: 'Report', shortLabel: 'Report', icon: FileText },
 ];
 
 export default function App() {
@@ -51,6 +53,14 @@ export default function App() {
   const [organizerOpen, setOrganizerOpen] = useState(false);
   const [organizerAnswerKey, setOrganizerAnswerKey] = useState(null);
   const [organizerRevealMode, setOrganizerRevealMode] = useState(false);
+
+  const {
+    preference: devicePreference,
+    activeMode: deviceMode,
+    setDevicePreference,
+    isFullscreen,
+    toggleFullscreen,
+  } = useDeviceMode();
 
   const activeTab = tabHistory[tabHistory.length - 1] || 'overview';
 
@@ -149,20 +159,61 @@ export default function App() {
     }
   }, [findings]);
 
+  // Global keyboard & TV remote D-pad navigation
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'o') {
         e.preventDefault();
         setOrganizerOpen(true);
+        return;
+      }
+
+      const tag = document.activeElement?.tagName;
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+      if (e.key === 'Escape') {
+        if (helpOpen) setHelpOpen(false);
+        else if (organizerOpen) setOrganizerOpen(false);
+        return;
+      }
+
+      if (isTyping) return;
+
+      // Number keys 1-5 switch main tabs quickly on PC/TV keyboards
+      if (introDone && !helpOpen && !organizerOpen) {
+        const num = parseInt(e.key, 10);
+        if (num >= 1 && num <= TABS.length) {
+          e.preventDefault();
+          soundEngine.playClick();
+          navigateToTab(TABS[num - 1].id);
+          return;
+        }
+      }
+
+      // TV mode spatial arrow-key navigation
+      if (
+        deviceMode === 'tv' &&
+        ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)
+      ) {
+        e.preventDefault();
+        moveFocusSpatially(e.key);
       }
     };
+
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [deviceMode, helpOpen, organizerOpen, introDone, navigateToTab]);
+
+  const deviceClass =
+    deviceMode === 'tv'
+      ? 'device-tv'
+      : deviceMode === 'mobile'
+      ? 'device-mobile'
+      : 'device-desktop';
 
   if (!introDone) {
     return (
-      <>
+      <div className={deviceClass}>
         <ParticleField intensity="high" />
         <CinematicIntro
           muted={muted}
@@ -171,6 +222,11 @@ export default function App() {
           onVolumeChange={handleVolumeChange}
           canReturnToDashboard={hasEnteredDashboard}
           onReturnToDashboard={() => setIntroDone(true)}
+          deviceMode={deviceMode}
+          devicePreference={devicePreference}
+          onDevicePreferenceChange={setDevicePreference}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
           onComplete={() => {
             setIntroDone(true);
             setHasEnteredDashboard(true);
@@ -178,7 +234,7 @@ export default function App() {
             soundEngine.startAmbient();
           }}
         />
-      </>
+      </div>
     );
   }
 
@@ -187,16 +243,22 @@ export default function App() {
       ? TABS.find((t) => t.id === tabHistory[tabHistory.length - 2])?.label || 'Overview'
       : 'Overview';
 
+  const isMobileLayout = deviceMode === 'mobile';
+
   return (
-    <div className="relative min-h-screen bg-[#07080a] text-slate-100">
+    <div
+      className={`${deviceClass} relative min-h-screen bg-[#07080a] text-slate-100 ${
+        isMobileLayout ? 'pb-20' : 'pb-20 sm:pb-6'
+      }`}
+    >
       <ParticleField />
       <div className="scanlines pointer-events-none fixed inset-0 z-10 opacity-15" />
 
-      {/* Clean Intelligence Header */}
+      {/* Clean Adaptive Header */}
       <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#090b0f]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="tv-container mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-700 bg-[#11151c]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-700 bg-[#11151c]">
               <Shield className="h-4 w-4 text-emerald-400" />
             </div>
             <div>
@@ -208,14 +270,24 @@ export default function App() {
                   {CASE_META.caseId}
                 </span>
               </div>
-              <p className="font-mono-tech text-[10px] tracking-wider text-slate-400">
+              <p className="hidden font-mono-tech text-[10px] tracking-wider text-slate-400 sm:block">
                 {CASE_META.department} · {CASE_META.roundLabel}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="hidden items-center gap-2 rounded-md border border-slate-800 bg-[#0d1016] px-3 py-1.5 font-mono-tech text-[11px] md:flex">
+            {/* Device Adaptor Switcher */}
+            <DeviceModeControl
+              preference={devicePreference}
+              activeMode={deviceMode}
+              onChange={setDevicePreference}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={toggleFullscreen}
+              compact
+            />
+
+            <div className="hidden items-center gap-2 rounded-md border border-slate-800 bg-[#0d1016] px-3 py-1.5 font-mono-tech text-[11px] xl:flex">
               <span
                 className={`h-2 w-2 rounded-full ${
                   evaluationResult ? 'bg-emerald-400' : 'bg-red-500 animate-pulse'
@@ -231,7 +303,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleToggleMute()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#101319] px-3 py-1.5 font-mono-tech text-xs text-slate-300 hover:border-slate-600 hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#101319] px-2.5 py-1.5 font-mono-tech text-xs text-slate-300 hover:border-slate-600 hover:text-white cursor-pointer"
               title="Toggle audio"
             >
               {muted ? (
@@ -239,7 +311,7 @@ export default function App() {
               ) : (
                 <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
               )}
-              <span className="hidden sm:inline">{muted ? 'Muted' : 'Audio'}</span>
+              <span className="hidden md:inline">{muted ? 'Muted' : 'Audio'}</span>
             </button>
 
             <button
@@ -248,10 +320,11 @@ export default function App() {
                 soundEngine.playClick();
                 setHelpOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#101319] px-3 py-1.5 font-mono-tech text-xs text-slate-300 hover:border-slate-600 hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#101319] px-2.5 py-1.5 font-mono-tech text-xs text-slate-300 hover:border-slate-600 hover:text-white cursor-pointer"
+              title="Investigation & Device Guide"
             >
               <HelpCircle className="h-3.5 w-3.5 text-slate-400" />
-              <span className="hidden sm:inline">Guide</span>
+              <span className="hidden md:inline">Guide</span>
             </button>
 
             <button
@@ -260,7 +333,7 @@ export default function App() {
                 soundEngine.playClick();
                 setIntroDone(false);
               }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-[#101319] px-3 py-1.5 font-mono-tech text-xs text-slate-300 hover:border-slate-600 hover:text-white cursor-pointer"
+              className="hidden items-center gap-1.5 rounded-md border border-slate-800 bg-[#101319] px-2.5 py-1.5 font-mono-tech text-xs text-slate-300 hover:border-slate-600 hover:text-white sm:inline-flex cursor-pointer"
               title="Replay opening briefing"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -273,64 +346,71 @@ export default function App() {
                 soundEngine.playClick();
                 setOrganizerOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#12161e] px-3 py-1.5 font-mono-tech text-xs text-slate-200 hover:border-emerald-500/60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#12161e] px-2.5 py-1.5 font-mono-tech text-xs text-slate-200 hover:border-emerald-500/60 cursor-pointer"
               title="Organizer Answer Key"
             >
               <KeyRound className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="hidden sm:inline">Organizer</span>
+              <span className="hidden md:inline">Organizer</span>
             </button>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="border-t border-slate-800/70 bg-[#07090d]">
-          <div className="mx-auto flex max-w-7xl overflow-x-auto px-4 sm:px-6">
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    soundEngine.playClick();
-                    navigateToTab(tab.id);
-                  }}
-                  className={`relative flex shrink-0 items-center gap-2 px-4 py-3 text-xs font-medium tracking-wide transition cursor-pointer ${
-                    isActive ? 'text-white' : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <Icon
-                    className={`h-3.5 w-3.5 ${
-                      isActive ? 'text-emerald-400' : 'text-slate-500'
+        {/* Desktop / Laptop / TV Top Navigation Tabs */}
+        {!isMobileLayout && (
+          <div className="hidden border-t border-slate-800/70 bg-[#07090d] sm:block">
+            <div className="tv-container mx-auto flex max-w-7xl overflow-x-auto px-4 sm:px-6">
+              {TABS.map((tab, idx) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playClick();
+                      navigateToTab(tab.id);
+                    }}
+                    className={`relative flex shrink-0 items-center gap-2 px-4 py-3 text-xs font-medium tracking-wide transition cursor-pointer ${
+                      isActive ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                     }`}
-                  />
-                  <span>{tab.label}</span>
-                  {tab.id === 'evidence' && (
-                    <span className="rounded bg-slate-800/90 px-1.5 py-0.5 font-mono-tech text-[10px] text-slate-300">
-                      {inspectedIds.length}/7
-                    </span>
-                  )}
-                  {tab.id === 'report' && (
-                    <span className="rounded bg-emerald-950/70 px-1.5 py-0.5 font-mono-tech text-[10px] text-emerald-300">
-                      {Object.keys(findings).length}/7
-                    </span>
-                  )}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeTabIndicator"
-                      className="absolute right-0 bottom-0 left-0 h-0.5 bg-emerald-500"
+                  >
+                    <Icon
+                      className={`h-3.5 w-3.5 ${
+                        isActive ? 'text-emerald-400' : 'text-slate-500'
+                      }`}
                     />
-                  )}
-                </button>
-              );
-            })}
+                    <span>{tab.label}</span>
+                    {deviceMode === 'tv' && (
+                      <span className="rounded border border-slate-800 px-1 font-mono-tech text-[9px] text-slate-500">
+                        {idx + 1}
+                      </span>
+                    )}
+                    {tab.id === 'evidence' && (
+                      <span className="rounded bg-slate-800/90 px-1.5 py-0.5 font-mono-tech text-[10px] text-slate-300">
+                        {inspectedIds.length}/7
+                      </span>
+                    )}
+                    {tab.id === 'report' && (
+                      <span className="rounded bg-emerald-950/70 px-1.5 py-0.5 font-mono-tech text-[10px] text-emerald-300">
+                        {Object.keys(findings).length}/7
+                      </span>
+                    )}
+                    {isActive && (
+                      <motion.div
+                        layoutId="activeTabIndicator"
+                        className="absolute right-0 bottom-0 left-0 h-0.5 bg-emerald-500"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
       </header>
 
       {/* Main Content */}
-      <main className="relative z-20 mx-auto max-w-7xl px-4 py-7 sm:px-6">
+      <main className="tv-container tv-overscan-pad relative z-20 mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {/* Universal Page Back & Breadcrumb Bar */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           {activeTab !== 'overview' ? (
@@ -356,8 +436,14 @@ export default function App() {
             </button>
           )}
 
-          <div className="font-mono-tech text-[11px] text-slate-500">
-            Case UF-047 / {TABS.find((t) => t.id === activeTab)?.label}
+          <div className="flex items-center gap-3 font-mono-tech text-[11px] text-slate-500">
+            <span>
+              Mode: <strong className="uppercase text-slate-300">{deviceMode}</strong>
+            </span>
+            <span>·</span>
+            <span>
+              Case UF-047 / {TABS.find((t) => t.id === activeTab)?.label}
+            </span>
           </div>
         </div>
 
@@ -386,11 +472,12 @@ export default function App() {
                 initialSelectedId={preselectedEvidenceId}
                 onClearInitialSelected={() => setPreselectedEvidenceId(null)}
                 onOpenReportFor={handleOpenReportFor}
-                onBackToOverview={() => navigateToTab('overview')}
               />
             )}
 
-            {activeTab === 'suspects' && <SuspectProfiles />}
+            {activeTab === 'suspects' && (
+              <SuspectProfiles isMobile={isMobileLayout} />
+            )}
 
             {activeTab === 'archive' && <WebArchive />}
 
@@ -413,10 +500,40 @@ export default function App() {
         </AnimatePresence>
       </main>
 
+      {/* Sticky Thumb-Friendly Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className={`safe-bottom-pad fixed right-0 bottom-0 left-0 z-30 border-t border-slate-800 bg-[#090b0f]/95 backdrop-blur-lg ${
+          isMobileLayout ? 'grid grid-cols-5' : 'grid grid-cols-5 sm:hidden'
+        }`}
+      >
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                navigateToTab(tab.id);
+              }}
+              className={`flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium cursor-pointer ${
+                isActive ? 'text-emerald-400' : 'text-slate-400'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{tab.shortLabel}</span>
+            </button>
+          );
+        })}
+      </nav>
+
       <HelpModal
         isOpen={helpOpen}
         onClose={() => setHelpOpen(false)}
         onReplayIntro={() => setIntroDone(false)}
+        deviceMode={deviceMode}
       />
 
       <OrganizerModal

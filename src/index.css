@@ -21,6 +21,7 @@ body {
   color: var(--ink-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .font-display {
@@ -29,6 +30,57 @@ body {
 
 .font-mono-tech {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* TV / 10-foot UI & high-visibility keyboard/remote focus rings */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+.device-tv button:focus-visible,
+.device-tv a:focus-visible,
+.device-tv input:focus-visible,
+.device-tv select:focus-visible,
+.device-tv textarea:focus-visible {
+  outline: 3px solid #34d399;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.28);
+}
+
+/* TV / Large screen readability scaling & overscan safe margins */
+.device-tv {
+  font-size: 18px;
+}
+
+.device-tv .tv-container {
+  max-width: 1580px;
+  padding-left: 2.5rem;
+  padding-right: 2.5rem;
+}
+
+.device-tv .tv-overscan-pad {
+  padding: 1.25rem;
+}
+
+/* Mobile comfortable touch targets & safe bottom spacing for sticky bottom nav */
+@media (max-width: 639px) {
+  .mobile-touch-target {
+    min-height: 44px;
+  }
+}
+
+.device-mobile button,
+.device-mobile select {
+  min-height: 42px;
+}
+
+.safe-bottom-pad {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
 /* Subtle CRT / optical scanlines */
@@ -86,21 +138,18 @@ body {
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
 }
 
-/* Subtle emerald accent border for primary focal dossiers */
 .sovereign-panel {
   background: linear-gradient(180deg, #0d1312 0%, #090c0d 100%);
   border: 1px solid rgba(16, 185, 129, 0.28);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
 }
 
-/* Breach alert surface */
 .intel-panel-red {
   background: linear-gradient(180deg, #16090c 0%, #0b0607 100%);
   border: 1px solid rgba(220, 38, 38, 0.38);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
 }
 
-/* Clean high-contrast crisp heading instead of heavy AI gradients */
 .metallic-text {
   color: #f1f5f9;
   letter-spacing: -0.01em;

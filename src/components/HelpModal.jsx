@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { HelpCircle, Search, ShieldAlert, X } from 'lucide-react';
 
-export default function HelpModal({ isOpen, onClose, onReplayIntro }) {
+export default function HelpModal({ isOpen, onClose, onReplayIntro, deviceMode = 'desktop' }) {
   if (!isOpen) return null;
 
   return (
@@ -68,6 +68,23 @@ export default function HelpModal({ isOpen, onClose, onReplayIntro }) {
             <span>
               Scoring: 10 points per correct classification + 5 points per accurate forensic explanation (105 points maximum).
             </span>
+          </div>
+
+          <div className="rounded-lg border border-slate-800 bg-black/50 p-3.5 text-slate-300">
+            <p className="font-mono-tech font-semibold text-white">
+              DEVICE ADAPTATION (CURRENT: {deviceMode.toUpperCase()})
+            </p>
+            <ul className="mt-2 list-disc space-y-1 pl-4 text-slate-400">
+              <li>
+                <strong>Mobile</strong>: Sticky bottom navigation bar, thumb-sized targets, and slide-in roster view.
+              </li>
+              <li>
+                <strong>PC / Laptop</strong>: Keys <span className="font-mono-tech text-slate-200">1–5</span> switch sections; <span className="font-mono-tech text-slate-200">Esc</span> closes modals; <span className="font-mono-tech text-slate-200">Cmd/Ctrl+Shift+O</span> opens Organizer Mode.
+              </li>
+              <li>
+                <strong>TV / Big Screen</strong>: Scaled 10-foot typography, fullscreen cinema toggle, and D-Pad / Arrow-Key focus navigation.
+              </li>
+            </ul>
           </div>
         </div>
 

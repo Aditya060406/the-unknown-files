@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import subtitlesData from '../data/subtitles.json';
 import { soundEngine } from '../utils/soundEngine';
+import DeviceModeControl from './DeviceModeControl';
 
 const DIAG_LINES = [
   'SCANNING MULTIVERSE ANCHOR PARTITION [UF-047] ... FRACTURED',
@@ -31,6 +32,11 @@ export default function CinematicIntro({
   onVolumeChange,
   canReturnToDashboard = false,
   onReturnToDashboard,
+  deviceMode = 'desktop',
+  devicePreference = 'auto',
+  onDevicePreferenceChange,
+  isFullscreen = false,
+  onToggleFullscreen,
 }) {
   // Phases: 'gate' -> 'blackout' -> 'breach' -> 'transmission' -> 'reveal'
   const [phase, setPhase] = useState('gate');
@@ -403,7 +409,17 @@ export default function CinematicIntro({
                     <Headphones className="h-3.5 w-3.5 text-emerald-400" />
                     HEADPHONES RECOMMENDED · AUDIO EXPERIENCE
                   </span>
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    {onDevicePreferenceChange && (
+                      <DeviceModeControl
+                        preference={devicePreference}
+                        activeMode={deviceMode}
+                        onChange={onDevicePreferenceChange}
+                        isFullscreen={isFullscreen}
+                        onToggleFullscreen={onToggleFullscreen}
+                        compact
+                      />
+                    )}
                     <button
                       type="button"
                       onClick={() => handleInitialize(false)}
@@ -576,7 +592,11 @@ export default function CinematicIntro({
                   <span className="text-emerald-400">COMMAND NARRATION</span>
                   <span>{Math.round(narrationProgress)}%</span>
                 </div>
-                <p className="min-h-[3.5rem] text-center text-base font-medium leading-relaxed text-slate-100 sm:text-lg">
+                <p
+                  className={`min-h-[3.5rem] text-center font-medium leading-relaxed text-slate-100 ${
+                    deviceMode === 'tv' ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'
+                  }`}
+                >
                   {currentSub || 'Establishing dimensional voice stream...'}
                 </p>
                 <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-900">

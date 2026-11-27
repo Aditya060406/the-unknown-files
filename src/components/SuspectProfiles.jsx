@@ -5,9 +5,10 @@ import { SUSPECT_PROFILES } from '../data/caseData';
 import { soundEngine } from '../utils/soundEngine';
 import { SuspectHoloPortrait } from './ForensicVisuals';
 
-export default function SuspectProfiles() {
+export default function SuspectProfiles({ isMobile = false }) {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(SUSPECT_PROFILES[0].id);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
 
   const filtered = SUSPECT_PROFILES.filter((p) =>
     `${p.name} ${p.title} ${p.badgeId} ${p.assignedNode}`
@@ -45,7 +46,7 @@ export default function SuspectProfiles() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left Roster List */}
-        <div className="space-y-3 lg:col-span-5">
+        <div className={`space-y-3 lg:col-span-5 ${isMobile && mobileDetailOpen ? 'hidden' : 'block'}`}>
           {filtered.map((person) => {
             const isActive = active.id === person.id;
             return (
@@ -55,6 +56,7 @@ export default function SuspectProfiles() {
                 onClick={() => {
                   soundEngine.playClick();
                   setSelectedId(person.id);
+                  if (isMobile) setMobileDetailOpen(true);
                 }}
                 className={`w-full rounded-xl border p-4 text-left transition cursor-pointer ${
                   isActive
@@ -89,8 +91,22 @@ export default function SuspectProfiles() {
           key={active.id}
           initial={{ opacity: 0, x: 8 }}
           animate={{ opacity: 1, x: 0 }}
-          className="intel-panel rounded-2xl p-6 lg:col-span-7"
+          className={`intel-panel rounded-2xl p-6 lg:col-span-7 ${
+            isMobile && !mobileDetailOpen ? 'hidden' : 'block'
+          }`}
         >
+          {isMobile && mobileDetailOpen && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                setMobileDetailOpen(false);
+              }}
+              className="mb-4 inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono-tech text-xs text-slate-200 hover:border-slate-500 cursor-pointer"
+            >
+              <span>← Back to Roster</span>
+            </button>
+          )}
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-5">
             <div className="flex items-center gap-4">
               <SuspectHoloPortrait id={active.id} name={active.name} />

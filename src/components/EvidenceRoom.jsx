@@ -37,6 +37,15 @@ export default function EvidenceRoom({
     }
   }, [initialSelectedId, onInspect, onClearInitialSelected]);
 
+  useEffect(() => {
+    if (!selectedId) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setSelectedId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedId]);
+
   const activeItem = EVIDENCE_ITEMS.find((item) => item.id === selectedId) || null;
 
   const openEvidence = (id) => {

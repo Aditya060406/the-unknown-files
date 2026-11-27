@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   AlertTriangle,
@@ -34,6 +34,18 @@ export default function WebArchive() {
 
   const page = history[history.length - 1] || 'home';
   const activePageMeta = PAGES.find((p) => p.id === page) || PAGES[0];
+
+  useEffect(() => {
+    if (!interceptedLink && !showCertInspector) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setInterceptedLink(null);
+        setShowCertInspector(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [interceptedLink, showCertInspector]);
 
   const handleNav = (id) => {
     soundEngine.playClick();
