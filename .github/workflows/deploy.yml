@@ -54,12 +54,13 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+          CLEAN_TOKEN=$(printf '%s' "$VERCEL_TOKEN" | tr -d '[:space:]')
+          if [ -z "$CLEAN_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
             echo "Skipping Vercel deploy: configure VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID in repository secrets to enable automatic live deployment."
             exit 0
           fi
           npm install --global vercel@latest
-          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-          vercel build --prod --token="$VERCEL_TOKEN"
-          URL=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          vercel pull --yes --environment=production --token="$CLEAN_TOKEN"
+          vercel build --prod --token="$CLEAN_TOKEN"
+          URL=$(vercel deploy --prebuilt --prod --token="$CLEAN_TOKEN")
           echo "Deployed URL: $URL"
