@@ -1,0 +1,53 @@
+{
+  "totalDuration": 47.714,
+  "cues": [
+    {
+      "id": 1,
+      "start": 0.0,
+      "end": 5.856,
+      "text": "Investigator... if you are hearing this, the archive has already been compromised."
+    },
+    {
+      "id": 2,
+      "start": 6.506,
+      "end": 11.978,
+      "text": "Three days ago, an unknown source infiltrated a restricted digital network."
+    },
+    {
+      "id": 3,
+      "start": 12.478,
+      "end": 17.542,
+      "text": "What appeared to be ordinary information was hiding something far more disturbing."
+    },
+    {
+      "id": 4,
+      "start": 18.042,
+      "end": 24.906,
+      "text": "Records were altered. Identities were manipulated. Evidence was planted."
+    },
+    {
+      "id": 5,
+      "start": 25.506,
+      "end": 30.93,
+      "text": "We recovered the archive, but we cannot determine which information is authentic."
+    },
+    {
+      "id": 6,
+      "start": 31.48,
+      "end": 33.76,
+      "text": "Your mission is simple."
+    },
+    {
+      "id": 7,
+      "start": 34.21,
+      "end": 41.626,
+      "text": "Investigate everything. Question every detail. Identify what does not belong."
+    },
+    {
+      "id": 8,
+      "start": 42.226,
+      "end": 47.314,
+      "text": "Because in this archive... Not everything you see is real."
+    }
+  ]
+}

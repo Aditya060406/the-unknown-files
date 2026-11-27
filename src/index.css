@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #030506;
+  --bg-steel: #0a0f12;
+  --silver-bright: #e2e8f0;
+  --silver-muted: #94a3b8;
+  --sovereign-emerald: #10b981;
+  --sovereign-glow: rgba(16, 185, 129, 0.28);
+  --breach-crimson: #dc2626;
+  --breach-glow: rgba(220, 38, 38, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-obsidian);
+  color: var(--silver-bright);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Subtle CRT / Holographic scanlines */
+.scanlines {
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0) 50%,
+    rgba(0, 0, 0, 0.25) 50%,
+    rgba(0, 0, 0, 0.25)
+  );
+  background-size: 100% 4px;
+}
+
+/* Film grain / dimensional static */
+.film-grain {
+  background-image: radial-gradient(rgba(16, 185, 129, 0.06) 1px, transparent 0);
+  background-size: 3px 3px;
+  animation: grainShift 0.55s steps(4) infinite;
+}
+
+@keyframes grainShift {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-1px, 1px); }
+  50% { transform: translate(1px, -1px); }
+  75% { transform: translate(-1px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Emerald Sovereign energy scan sweep */
+@keyframes scanSweep {
+  0% { transform: translateY(-100%); opacity: 0; }
+  18% { opacity: 0.45; }
+  82% { opacity: 0.45; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+
+.scan-beam {
+  animation: scanSweep 7s linear infinite;
+}
+
+/* Reality fracture / dimensional glitch */
+@keyframes dimensionalGlitch {
+  0%, 91%, 100% { transform: translate(0, 0) skew(0deg); filter: none; }
+  92% { transform: translate(-2px, 1px) skew(-1.5deg); filter: drop-shadow(2px 0 #10b981); }
+  94% { transform: translate(2px, -1px) skew(1.2deg); filter: drop-shadow(-2px 0 #dc2626); }
+  96% { transform: translate(-1px, 0) skew(0deg); }
+}
+
+.glitch-text {
+  animation: dimensionalGlitch 4s infinite;
+}
+
+/* Emerald Sovereign aura pulse */
+@keyframes emeraldPulse {
+  0%, 100% { box-shadow: 0 0 22px rgba(16, 185, 129, 0.14), inset 0 1px 0 rgba(226, 232, 240, 0.08); }
+  50% { box-shadow: 0 0 38px rgba(16, 185, 129, 0.28), inset 0 1px 0 rgba(16, 185, 129, 0.18); }
+}
+
+.sovereign-pulse {
+  animation: emeraldPulse 4.5s ease-in-out infinite;
+}
+
+/* Brushed metallic silver & obsidian holographic panel */
+.intel-panel {
+  background: linear-gradient(
+    165deg,
+    rgba(16, 22, 26, 0.88) 0%,
+    rgba(7, 10, 12, 0.94) 60%,
+    rgba(4, 12, 10, 0.95) 100%
+  );
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow:
+    0 20px 55px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(226, 232, 240, 0.09);
+  backdrop-filter: blur(14px);
+}
+
+/* Sovereign emerald-infused obsidian steel panel */
+.sovereign-panel {
+  background: linear-gradient(
+    165deg,
+    rgba(8, 22, 18, 0.9) 0%,
+    rgba(5, 8, 10, 0.95) 100%
+  );
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.78),
+    0 0 36px rgba(16, 185, 129, 0.12),
+    inset 0 1px 0 rgba(16, 185, 129, 0.16);
+  backdrop-filter: blur(14px);
+}
+
+/* Crimson system breach alert panel */
+.intel-panel-red {
+  background: linear-gradient(180deg, rgba(24, 7, 10, 0.92) 0%, rgba(8, 4, 6, 0.96) 100%);
+  border: 1px solid rgba(220, 38, 38, 0.42);
+  box-shadow:
+    0 20px 55px rgba(0, 0, 0, 0.75),
+    0 0 32px rgba(220, 38, 38, 0.16),
+    inset 0 1px 0 rgba(220, 38, 38, 0.15);
+  backdrop-filter: blur(14px);
+}
+
+/* Metallic silver gradient text */
+.metallic-text {
+  background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 48%, #64748b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle metallic scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #030506;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #10b981;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-grain,
+  .scan-beam,
+  .glitch-text,
+  .sovereign-pulse {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

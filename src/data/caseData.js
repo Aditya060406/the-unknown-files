@@ -1,0 +1,370 @@
+// Case UF-047 Investigation Universe — Participant-Safe Data (No answer keys or spoilers)
+
+export const CASE_META = {
+  caseId: 'UF-047',
+  title: 'THE MISSING IDENTITY',
+  department: 'Digital Investigation Division',
+  classification: 'RESTRICTED ACCESS',
+  roundLabel: 'ROUND 01 · SPOT THE IMPOSTER',
+  tagline: 'NOT EVERYTHING YOU SEE IS REAL.',
+  recoveredDate: '2049-11-17 03:42 UTC',
+  subjectOrganization: 'Helios-Vanguard',
+  briefing:
+    'A restricted digital archive was discovered containing multiple records from an unknown organization. Initial verification suggests that some records have been manipulated. Your task is to inspect the archive and identify the information that cannot be trusted.',
+  objectives: [
+    'Inspect all seven recovered digital evidence packets (E-01 through E-07).',
+    'Cross-reference personnel records in Suspect Profiles against the archived Web Portal.',
+    'Examine URLs, corporate identities, timestamps, certificates, external links, and visual media.',
+    'Submit each Evidence ID with your verdict and forensic reasoning in the Investigation Report.',
+  ],
+};
+
+export const EVIDENCE_ITEMS = [
+  {
+    id: 'E-01',
+    code: 'E-01',
+    title: 'THE SUSPICIOUS ADDRESS',
+    category: 'Network & Gateway Capture',
+    shortDesc: 'Recovered portal routing headers and archived login verification gateway URI.',
+    timestamp: '2049-11-14 14:18:04 UTC',
+    sourceNode: 'EDGE-PROXY-02 (GENEVA)',
+    previewImage: '/assets/dimensional-portal.jpg',
+    inspectionHint:
+      'Compare the official internal domain referenced in recovered memos against the destination URL embedded in the archived portal gateway.',
+    artifactType: 'network-capture',
+    artifactData: {
+      officialMemoHeader: {
+        from: 'archive-ops@heliosvanguard.org',
+        subject: 'Q4 Integrity Check & Archival Portal Access',
+        verifiedGateway: 'https://heliosvanguard.org/archive-verify',
+        dnsRegistry: 'heliosvanguard.org · Registrar: SwissNIC · DNSSEC: VALID',
+      },
+      capturedRedirectPacket: {
+        sourceBanner: 'Web Archive Homepage -> "Access Verification Portal"',
+        resolvedHref: 'https://heli0s-vanguard.org/archive-verify',
+        httpReferrer: 'https://heliosvanguard.org/portal',
+        tlsSniHost: 'heli0s-vanguard.org',
+        whoisCreated: '2049-11-11 (3 days prior to incident)',
+      },
+    },
+  },
+  {
+    id: 'E-02',
+    code: 'E-02',
+    title: 'THE ALTERED IDENTITY',
+    category: 'Corporate Registry & Charter',
+    shortDesc: 'Notarized corporate founding charter recovered from cold vault storage.',
+    timestamp: '2041-09-02 09:00:00 UTC',
+    sourceNode: 'COLD-VAULT-01 (OFFLINE BACKUP)',
+    previewImage: '/assets/abandoned-intel-facility.jpg',
+    inspectionHint:
+      'Cross-check this offline corporate charter against the organization name, registration ID, founding year, and headquarters shown on the Web Archive.',
+    artifactType: 'charter-record',
+    artifactData: {
+      documentNumber: 'CH-REG-2041-88412',
+      legalEntityName: 'Helios-Vanguard Civic Infrastructure Group',
+      registrationId: 'HV-88412-N',
+      foundedYear: '2034',
+      headquarters: 'Rue du Rhône 42, 1204 Geneva, Switzerland',
+      mandate:
+        'Public municipal telemetry, urban power-grid resilience, and open civic archival preservation.',
+      notaryHash: '9f82a41c77e0b39e5d102a74c8e2100a',
+    },
+  },
+  {
+    id: 'E-03',
+    code: 'E-03',
+    title: 'THE UNKNOWN INVESTIGATOR',
+    category: 'Personnel Clearance Audit',
+    shortDesc: 'Badge issuance log and HR terminal directory extract for archival auditors.',
+    timestamp: '2049-11-14 13:55:19 UTC',
+    sourceNode: 'IAM-DIR-03 (ACCESS CONTROL)',
+    previewImage: '/assets/sovereign-silhouette.jpg',
+    inspectionHint:
+      'Inspect every auditor’s badge issuance date, academic/employment timeline, and assigned internal terminal node in Suspect Profiles & the Web Archive Team page.',
+    artifactType: 'iam-audit',
+    artifactData: {
+      auditNote:
+        'Automated HR sync flagged one credential entry for manual review prior to network isolation. Compare fields carefully across all five personnel records.',
+      directoryExtract: [
+        {
+          badge: 'DIV-4102',
+          name: 'Elena Rostova',
+          role: 'Director of Archival Integrity',
+          issued: '2046-04-12',
+          node: 'Node 04-GENEVA',
+          status: 'VERIFIED',
+        },
+        {
+          badge: 'DIV-5318',
+          name: 'Marcus Vance',
+          role: 'Lead Systems Architect',
+          issued: '2047-08-19',
+          node: 'Node 07-GENEVA',
+          status: 'VERIFIED',
+        },
+        {
+          badge: 'DIV-6024',
+          name: 'Sora Takahashi',
+          role: 'Cryptographic Compliance Officer',
+          issued: '2048-01-25',
+          node: 'Node 09-GENEVA',
+          status: 'VERIFIED',
+        },
+        {
+          badge: 'DIV-9940',
+          name: 'Dr. Julian Thorne',
+          role: 'Senior Archival Auditor',
+          issued: '2049-02-30',
+          node: 'Node 00-BLACKSITE',
+          status: 'PENDING REVIEW',
+        },
+        {
+          badge: 'DIV-7190',
+          name: 'Nadia Al-Mansoor',
+          role: 'Public Communications Liaison',
+          issued: '2048-10-03',
+          node: 'Node 11-GENEVA',
+          status: 'VERIFIED',
+        },
+      ],
+    },
+  },
+  {
+    id: 'E-04',
+    code: 'E-04',
+    title: 'THE CONTRADICTORY RECORD',
+    category: 'System Security & Kernel Log',
+    shortDesc: 'Raw firewall and intrusion-prevention log captured from Core Node 07.',
+    timestamp: '2049-11-14 14:39:28 UTC',
+    sourceNode: 'SYS-SCAN v4.2 // NODE 07',
+    previewImage: '/assets/multiverse-destruction.jpg',
+    inspectionHint:
+      'Compare the timestamps and events inside this internal kernel log with the official November 14 press bulletin in the Web Archive News & Updates section.',
+    artifactType: 'system-log',
+    artifactData: {
+      systemHeader: 'SYS.SCAN v4.2 // NODE 07 // DEEP INTEGRITY SCAN',
+      entries: [
+        {
+          time: '2049-11-14 14:02:11 UTC',
+          level: 'INFO',
+          msg: 'Scheduled afternoon telemetry rotation initiated.',
+        },
+        {
+          time: '2049-11-14 14:39:28 UTC',
+          level: 'ALERT',
+          msg: 'Unauthorized inbound session detected from external IP 203.0.113.43.',
+        },
+        {
+          time: '2049-11-14 14:39:36 UTC',
+          level: 'CRITICAL',
+          msg: 'Known malware hash detected: cc906d4f11a98e...c226 (Protocol ED-791-A).',
+        },
+        {
+          time: '2049-11-14 14:41:05 UTC',
+          level: 'CRITICAL',
+          msg: 'THREAT LEVEL 4 // Emergency node isolation & outbound suspension active.',
+        },
+        {
+          time: '2049-11-14 16:12:40 UTC',
+          level: 'WARN',
+          msg: 'Primary web archive volume wiped and restored from unverified snapshot.',
+        },
+      ],
+    },
+  },
+  {
+    id: 'E-05',
+    code: 'E-05',
+    title: 'THE EXTERNAL CONNECTION',
+    category: 'Outbound Telemetry Trace',
+    shortDesc: 'Intercepted download request triggered by an embedded Web Archive document link.',
+    timestamp: '2049-11-14 16:28:51 UTC',
+    sourceNode: 'EGRESS-TAP-09',
+    previewImage: '/assets/multiverse-collapse.jpg',
+    inspectionHint:
+      'Inspect the actual destination protocol, domain, and query parameters of the "Compliance Audit PDF / Transparency Mirror" links on the Web Archive News and Contact pages.',
+    artifactType: 'outbound-trace',
+    artifactData: {
+      labeledButtonText: 'Download Official Q4 Compliance Audit (PDF)',
+      expectedOrigin: 'https://heliosvanguard.org/docs/q4-compliance-2049.pdf',
+      actualRequestTarget:
+        'http://cdn-relay-node88.net/sync/dump?ref=uf047&export=raw',
+      protocol: 'HTTP/1.1 (UNENCRYPTED)',
+      contentTypeReturned: 'application/octet-stream (payload quarantined by sandbox)',
+      notes:
+        'Link is styled identically to internal document downloads across the archived News and Contact pages.',
+    },
+  },
+  {
+    id: 'E-06',
+    code: 'E-06',
+    title: 'THE FALSE SECURITY CLAIM',
+    category: 'TLS / Cryptographic Certificate Dump',
+    shortDesc: 'Parsed X.509 certificate payload extracted behind the portal trust badge.',
+    timestamp: '2049-11-15 08:11:02 UTC',
+    sourceNode: 'CRYPTO-VERIFIER-01',
+    previewImage: '/assets/abandoned-intel-facility.jpg',
+    inspectionHint:
+      'Compare what the Web Archive security seal claims on screen against the actual parsed X.509 certificate fields below.',
+    artifactType: 'cert-dump',
+    artifactData: {
+      displayedSealText:
+        'VERIFIED 512-BIT QUANTUM-SAFE SSL · ISSUED BY TRUSTVAULT GLOBAL · VALID THROUGH 2054',
+      parsedCertificate: {
+        commonName: 'localhost.internal',
+        subjectAltNames: 'localhost, 127.0.0.1',
+        issuer: 'Self-Signed Root Authority (Unverified)',
+        signatureAlgorithm: 'sha1WithRSAEncryption (DEPRECATED)',
+        validFrom: '2045-03-12 00:00:00 UTC',
+        validTo: '2047-03-12 23:59:59 UTC',
+        trustStatus: 'EXPIRED / UNTRUSTED',
+      },
+    },
+  },
+  {
+    id: 'E-07',
+    code: 'E-07',
+    title: 'THE HIDDEN INCONSISTENCY',
+    category: 'Visual & EXIF Forensic Capture',
+    shortDesc: 'Recovered surveillance frame & access memo submitted as night-shift alibi evidence.',
+    timestamp: '2049-11-14 23:15:00 CET',
+    sourceNode: 'GATE-B-CAM-04',
+    previewImage: '/assets/facility-surveillance.jpg',
+    inspectionHint:
+      'Use the forensic magnifier and metadata inspector on the image below. Examine lighting, shadows, visible clock time, and EXIF camera details against the filed caption.',
+    artifactType: 'forensic-image',
+    artifactData: {
+      filedCaption: 'Geneva Archive Vault — Gate B · Night Watch Shift Entry',
+      filedTimestamp: '2049-11-14 · 23:15 CET (Night Shift)',
+      filedLocation: 'Geneva Main Archive Atrium',
+      imageUrl: '/assets/facility-surveillance.jpg',
+      exifMetadata: {
+        cameraModel: 'Archival-Cam-04 (Atrium Overhead)',
+        captureTimestamp: '2046-06-18 11:42:19 UTC',
+        gpsFacilityTag: 'Zurich Annex · Sector 2B',
+        exposureMode: 'Daylight Auto · ISO 100 · f/4.0',
+        sha256: '4d91c7b8802e114f90ac83d1e70944b2f01891a2',
+      },
+      memoExcerpt:
+        'Attached visual confirmation shows Gate B atrium quiet during late-night shift handover on November 14, 2049 at 23:15 CET. No daytime personnel present.',
+    },
+  },
+];
+
+export const SUSPECT_PROFILES = [
+  {
+    id: 'P-01',
+    name: 'Elena Rostova',
+    title: 'Director of Archival Integrity',
+    badgeId: 'DIV-4102',
+    issuedDate: '2046-04-12',
+    tenure: '8 years (Joined 2041)',
+    education: 'M.Sc. Information Security, ETH Zurich (Class of 2038)',
+    assignedNode: 'Node 04-GENEVA',
+    clearance: 'LEVEL 04 · VERIFIED',
+    bio: 'Leads long-term cryptographic preservation for Helios-Vanguard Civic Infrastructure Group. Initiated emergency cold-storage lock on Nov 14 after detecting anomalous routing.',
+    recentActivity: 'Archived offline Charter CH-REG-2041-88412 prior to network compromise.',
+  },
+  {
+    id: 'P-02',
+    name: 'Marcus Vance',
+    title: 'Lead Systems Architect',
+    badgeId: 'DIV-5318',
+    issuedDate: '2047-08-19',
+    tenure: '5 years (Joined 2044)',
+    education: 'B.Eng. Distributed Systems, EPFL (Class of 2041)',
+    assignedNode: 'Node 07-GENEVA',
+    clearance: 'LEVEL 03 · VERIFIED',
+    bio: 'Maintains core telemetry firewalls across Geneva clusters. Authored the SYS.SCAN v4.2 kernel monitor that caught the Nov 14 intrusion.',
+    recentActivity: 'Triggered Protocol ED-791-A isolation when external IP 203.0.113.43 connected.',
+  },
+  {
+    id: 'P-03',
+    name: 'Dr. Julian Thorne',
+    title: 'Senior Archival Auditor',
+    badgeId: 'DIV-9940',
+    issuedDate: '2049-02-30',
+    tenure: '14 years (Joined 2035)',
+    education: 'Ph.D. Digital Forensics, Oxford (Class of 2041)',
+    assignedNode: 'Node 00-BLACKSITE',
+    clearance: 'LEVEL 05 · UNVERIFIED SYNC',
+    bio: 'Joined Helios-Vanguard in 2035 following doctoral research completed in 2041. Oversaw late-night Nov 14 web snapshot updates and transparency mirror deployments.',
+    recentActivity: 'Uploaded Gate B surveillance still (E-07) and authorized Nov 14 maintenance bulletin.',
+  },
+  {
+    id: 'P-04',
+    name: 'Sora Takahashi',
+    title: 'Cryptographic Compliance Officer',
+    badgeId: 'DIV-6024',
+    issuedDate: '2048-01-25',
+    tenure: '4 years (Joined 2045)',
+    education: 'M.Sc. Applied Cryptography, University of Tokyo (Class of 2043)',
+    assignedNode: 'Node 09-GENEVA',
+    clearance: 'LEVEL 03 · VERIFIED',
+    bio: 'Audits TLS certificates and hardware security modules. Flagged discrepancies between public trust seals and backend X.509 payloads.',
+    recentActivity: 'Exported raw certificate dump E-06 for external investigation review.',
+  },
+  {
+    id: 'P-05',
+    name: 'Nadia Al-Mansoor',
+    title: 'Public Communications Liaison',
+    badgeId: 'DIV-7190',
+    issuedDate: '2048-10-03',
+    tenure: '3 years (Joined 2046)',
+    education: 'B.A. Media & Civic Policy, Geneva Institute (Class of 2044)',
+    assignedNode: 'Node 11-GENEVA',
+    clearance: 'LEVEL 02 · VERIFIED',
+    bio: 'Coordinates civic transparency notices. Reported being locked out of the CMS publishing queue between 14:30 and 17:00 UTC on Nov 14.',
+    recentActivity: 'Disputed authorship of the Nov 14 "Zero Downtime" press bulletin.',
+  },
+];
+
+export const WEB_ARCHIVE_DATA = {
+  brandName: 'Helios-Vanguard Defense & Biometric Holdings',
+  regNumber: 'HV-88412-X',
+  foundedYear: '2029',
+  hqCity: 'Zurich, Switzerland',
+  heroPortalLink: 'https://heli0s-vanguard.org/archive-verify',
+  officialDomainNote: 'heliosvanguard.org',
+  securityBadgeClaim: 'VERIFIED 512-BIT QUANTUM-SAFE SSL · ISSUED BY TRUSTVAULT GLOBAL · VALID THROUGH 2054',
+  externalMirrorUrl: 'http://cdn-relay-node88.net/sync/dump?ref=uf047&export=raw',
+  newsPosts: [
+    {
+      id: 'news-1',
+      date: 'November 14, 2049 · 18:15 UTC',
+      tag: 'OPERATIONAL STATUS',
+      title: 'Routine Maintenance Completed — Zero Downtime Verified',
+      author: 'Office of Archival Continuity',
+      excerpt:
+        'All Helios-Vanguard archival nodes operated at 100% continuity between 14:00 and 18:00 UTC today with zero downtime and zero external network connections.',
+      body:
+        'Following our scheduled afternoon diagnostics on November 14, 2049 (14:00–18:00 UTC), systems engineering confirms uninterrupted availability across Node 07 and all regional clusters. No external IP sessions, malware alerts, or emergency isolations occurred during this window. Full transparency logs are available via our compliance mirror.',
+      hasAuditLink: true,
+    },
+    {
+      id: 'news-2',
+      date: 'November 08, 2049 · 10:00 UTC',
+      tag: 'INFRASTRUCTURE',
+      title: 'Annual Civic Grid Telemetry Report Published',
+      author: 'Elena Rostova, Director of Archival Integrity',
+      excerpt:
+        'Public energy and municipal archive synchronization metrics across 14 European partner cities reached 99.98% uptime in Q3 2049.',
+      body:
+        'Our municipal telemetry nodes continue to preserve immutable environmental and grid resilience archives under the 2034 Geneva Civic Charter. Independent verification portals remain hosted exclusively on heliosvanguard.org.',
+      hasAuditLink: false,
+    },
+    {
+      id: 'news-3',
+      date: 'October 27, 2049 · 14:30 UTC',
+      tag: 'GOVERNANCE',
+      title: 'Cold-Vault Cryptographic Key Rotation Schedule',
+      author: 'Sora Takahashi, Cryptographic Compliance',
+      excerpt:
+        'Annual hardware key ceremony completed for Geneva cold-storage vaults without service interruption.',
+      body:
+        'All production web gateways must enforce TLS 1.3+ with valid SwissNIC-issued domain certificates for heliosvanguard.org. Any legacy SHA-1 or self-signed certificates are strictly prohibited.',
+      hasAuditLink: false,
+    },
+  ],
+};
