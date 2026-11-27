@@ -8,7 +8,7 @@ export default function EvidenceRegister({ inspectedIds, findings, onOpen }) {
         <span className="text-[13px] font-normal text-ink-3">{EVIDENCE_ITEMS.length} items</span>
       </h3>
       <div className="overflow-x-auto">
-        <table className="tbl">
+        <table className="tbl register">
           <thead>
             <tr>
               <th>Tag</th>
@@ -31,29 +31,29 @@ export default function EvidenceRegister({ inspectedIds, findings, onOpen }) {
                     <span className="etag">{item.code}</span>
                   </td>
                   <td>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-4">
                       <img
                         src={item.previewImage}
                         alt=""
-                        className="hidden h-10 w-16 shrink-0 rounded-sm object-cover sm:block"
+                        className="hidden h-14 w-24 shrink-0 rounded object-cover sm:block"
                       />
-                      <div>
+                      <div className="row-body">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             onOpen(item.id);
                           }}
-                          className="text-left font-medium underline-offset-4 hover:underline cursor-pointer"
+                          className="text-left text-base font-medium underline-offset-4 hover:underline cursor-pointer"
                         >
                           {item.title}
                         </button>
-                        <p className="text-[13px] text-ink-3">{item.category}</p>
+                        <p className="text-sm text-ink-3">{item.category}</p>
                       </div>
                     </div>
                   </td>
-                  <td className="hidden font-mono text-xs text-ink-2 lg:table-cell">{item.sourceNode}</td>
-                  <td className="hidden font-mono text-xs text-ink-2 xl:table-cell">{item.timestamp}</td>
+                  <td className="hidden font-mono text-[13px] text-ink-2 lg:table-cell">{item.sourceNode}</td>
+                  <td className="hidden font-mono text-[13px] text-ink-2 xl:table-cell">{item.timestamp}</td>
                   <td>
                     <span className={state[0]}>{state[1]}</span>
                   </td>

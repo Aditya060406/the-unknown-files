@@ -25,6 +25,8 @@ export default function CaseOverview({ onNavigate, inspectedIds, findings, submi
     <div className="space-y-6">
       <div className="page-head">
         <div>
+          <span className="chip chip-red">Restricted access: {CASE_META.caseId}</span>
+          <span className="chip">Sovereign influence found</span>
           <h2>{CASE_META.title}</h2>
           <p>{CASE_META.tagline}</p>
         </div>

@@ -60,10 +60,10 @@ export default function SuspectProfiles({ isMobile = false }) {
                 if (isMobile) setMobileDetailOpen(true);
               }}
               aria-current={active.id === person.id ? 'true' : undefined}
-              className="block w-full border-b border-line px-4 py-3 text-left last:border-b-0 hover:bg-sunken aria-[current]:bg-selected cursor-pointer"
+              className="list-row block w-full border-b border-line px-5 py-5 text-left last:border-b-0 aria-[current]:bg-selected cursor-pointer"
             >
-              <span className="block text-sm font-semibold">{person.name}</span>
-              <span className="block text-[13px] text-ink-2">{person.title}</span>
+              <span className="block text-base font-semibold">{person.name}</span>
+              <span className="block text-sm text-ink-2">{person.title}</span>
               <span className="mt-1 block font-mono text-xs text-ink-3">
                 {person.badgeId} · {person.assignedNode}
               </span>

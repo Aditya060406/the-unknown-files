@@ -280,10 +280,10 @@ export default function App() {
   );
 
   return (
-    <div className={`${deviceClass} min-h-screen bg-canvas text-ink`}>
+    <div className={`${deviceClass} app-shell min-h-screen bg-canvas text-ink`}>
       <div className="flex min-h-screen">
         {!isMobileLayout && (
-          <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r border-line bg-sheet p-4 md:flex">
+          <aside className="app-side sticky top-0 hidden h-screen w-72 shrink-0 flex-col gap-6 overflow-y-auto border-r border-line bg-sheet p-4 md:flex">
             {brand}
             <nav aria-label="Case sections" className="space-y-1">
               {TABS.map((tab, idx) => {
@@ -320,7 +320,7 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-1">{toolButtons(true)}</div>
           </header>
 
-          <main className="tv-text tv-container tv-overscan-pad mx-auto max-w-6xl px-4 py-4 md:px-8">
+          <main className="tv-text tv-container tv-overscan-pad mx-auto max-w-7xl px-4 py-4 md:px-8">
             <div className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
