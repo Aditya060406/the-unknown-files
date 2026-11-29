@@ -22,6 +22,7 @@ import InvestigationReport from './components/InvestigationReport';
 import OrganizerModal from './components/OrganizerModal';
 import HelpModal from './components/HelpModal';
 import RewardOverlay from './components/RewardOverlay';
+import SidebarBadgesWidget from './components/SidebarBadgesWidget';
 import { CASE_META, EVIDENCE_ITEMS } from './data/caseData';
 import { DEFAULT_PROGRESSION } from './data/achievements';
 import { soundEngine } from './utils/soundEngine';
@@ -445,6 +446,13 @@ export default function App() {
                 );
               })}
             </nav>
+
+            <SidebarBadgesWidget
+              progression={progression}
+              onSelectEvidence={(id) => handleNavigate('evidence', id)}
+              onOpenOverview={() => navigateToTab('overview')}
+            />
+
             <div className="mt-auto space-y-1">{toolButtons(false)}</div>
           </aside>
         )}
@@ -458,6 +466,14 @@ export default function App() {
             {brand}
             <div className="flex flex-wrap items-center gap-1">{toolButtons(true)}</div>
           </header>
+          <div className={isMobileLayout ? '' : 'md:hidden'}>
+            <SidebarBadgesWidget
+              compact
+              progression={progression}
+              onSelectEvidence={(id) => handleNavigate('evidence', id)}
+              onOpenOverview={() => navigateToTab('overview')}
+            />
+          </div>
 
           <main className="tv-text tv-container tv-overscan-pad mx-auto max-w-7xl px-4 py-4 md:px-8">
             <div className="mb-4 flex min-h-8 flex-wrap items-center justify-between gap-3">

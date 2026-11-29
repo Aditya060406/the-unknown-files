@@ -95,6 +95,14 @@ export default function AchievementBadge({ id, unlocked = false, size = 'md', is
             <circle cx="32" cy="32" r="2.5" fill={strokePrimary} />
           </g>
         )}
+
+        {id === 'DOOMSDAY' && (
+          <g stroke={strokePrimary} strokeWidth="2" fill="none">
+            <circle cx="32" cy="32" r="14" strokeDasharray="5 3" />
+            <polygon points="32,17 44,39 20,39" stroke={strokeSecondary} />
+            <circle cx="32" cy="33" r="3.5" fill={unlocked ? '#ff6b6b' : strokePrimary} stroke="none" />
+          </g>
+        )}
       </svg>
 
       {!unlocked && (
