@@ -114,6 +114,26 @@ class SoundEngine {
       this.playTone({ freq: 587.33, type: 'sine', duration: 0.22, gain: 0.06 });
     }, 110);
   }
+
+  playAchievement() {
+    this.playTone({ freq: 330, type: 'triangle', duration: 0.12, gain: 0.05 });
+    setTimeout(() => {
+      this.playTone({ freq: 440, type: 'sine', duration: 0.14, gain: 0.055 });
+    }, 95);
+    setTimeout(() => {
+      this.playTone({ freq: 659.25, type: 'sine', duration: 0.28, gain: 0.065 });
+    }, 190);
+  }
+
+  playDoomsdayActivation() {
+    this.playRiftBass();
+    setTimeout(() => {
+      this.playTone({ freq: 293.66, type: 'sine', duration: 0.25, gain: 0.06 });
+    }, 180);
+    setTimeout(() => {
+      this.playTone({ freq: 440, type: 'sine', duration: 0.4, gain: 0.07 });
+    }, 360);
+  }
 }
 
 export const soundEngine = new SoundEngine();

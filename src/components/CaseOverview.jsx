@@ -3,8 +3,16 @@ import { ArrowRight } from 'lucide-react';
 import { CASE_META, EVIDENCE_ITEMS } from '../data/caseData';
 import { soundEngine } from '../utils/soundEngine';
 import EvidenceRegister from './EvidenceRegister';
+import ProgressionPanel from './ProgressionPanel';
+import { DEFAULT_PROGRESSION } from '../data/achievements';
 
-export default function CaseOverview({ onNavigate, inspectedIds, findings, submittedFinal }) {
+export default function CaseOverview({
+  onNavigate,
+  inspectedIds,
+  findings,
+  submittedFinal,
+  progression = DEFAULT_PROGRESSION,
+}) {
   const go = (tab, id) => {
     soundEngine.playClick();
     onNavigate(tab, id);
@@ -18,6 +26,8 @@ export default function CaseOverview({ onNavigate, inspectedIds, findings, submi
     ['Round', CASE_META.roundLabel],
     ['Items examined', `${inspectedIds.length} of ${EVIDENCE_ITEMS.length}`],
     ['Findings recorded', `${Object.keys(findings).length} of ${EVIDENCE_ITEMS.length}`],
+    ['Investigator rank', `Level ${progression.level} · ${progression.rank}`],
+    ['Experience', `${progression.xp} / ${progression.maxXp} XP`],
     ['Final report', submittedFinal ? 'Sent' : 'Not sent'],
   ];
 
@@ -66,6 +76,11 @@ export default function CaseOverview({ onNavigate, inspectedIds, findings, submi
           </dl>
         </section>
       </div>
+
+      <ProgressionPanel
+        progression={progression}
+        onInspectItem={(id) => go('evidence', id)}
+      />
 
       <EvidenceRegister
         inspectedIds={inspectedIds}

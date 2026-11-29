@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   }
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-    const result = evaluateFindings(body.findings);
+    const result = evaluateFindings(body.findings, body.progressToken);
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json(result);
   } catch (err) {

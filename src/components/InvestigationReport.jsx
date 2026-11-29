@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Send, Trash2 } from 'lucide-react';
+import { Pencil, Send, ShieldCheck, Trash2 } from 'lucide-react';
 import { EVIDENCE_ITEMS } from '../data/caseData';
+import { DEFAULT_PROGRESSION } from '../data/achievements';
 import { soundEngine } from '../utils/soundEngine';
 
 export default function InvestigationReport({
@@ -15,6 +16,7 @@ export default function InvestigationReport({
   onBackToOverview,
   organizerRevealMode,
   organizerAnswerKey,
+  progression = DEFAULT_PROGRESSION,
 }) {
   const [evidenceId, setEvidenceId] = useState(preselectedId || 'E-01');
   const [verdict, setVerdict] = useState('suspicious');
@@ -93,6 +95,8 @@ export default function InvestigationReport({
       ['Correct verdicts', evaluationResult.correctCount],
       ['Incorrect verdicts', evaluationResult.incorrectCount],
       ['Items reported', `${evaluationResult.completionPct}%`],
+      ['Investigator rank', `Level ${progression.level} · ${progression.rank}`],
+      ['Total XP', `${progression.xp} of ${progression.maxXp} XP`],
     ];
 
     return (
@@ -249,34 +253,43 @@ export default function InvestigationReport({
           {loggedList.length === 0 ? (
             <p className="p-4 text-sm text-ink-3">No findings yet. Examine an item, then record your result.</p>
           ) : (
-            loggedList.map((entry) => (
-              <div key={entry.evidenceId} className="border-b border-line px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="etag">{entry.evidenceId}</span>
-                  <span className="text-[13px] capitalize text-ink-2">{entry.verdict}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleEvidenceChange(entry.evidenceId)}
-                    aria-label={`Edit finding ${entry.evidenceId}`}
-                    className="btn btn-quiet ml-auto"
-                  >
-                    <Pencil />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundEngine.playClick();
-                      onDeleteFinding(entry.evidenceId);
-                    }}
-                    aria-label={`Remove finding ${entry.evidenceId}`}
-                    className="btn btn-quiet"
-                  >
-                    <Trash2 />
-                  </button>
+            loggedList.map((entry) => {
+              const isSolved = progression.solvedIds?.includes(entry.evidenceId);
+              return (
+                <div key={entry.evidenceId} className="border-b border-line px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <span className="etag">{entry.evidenceId}</span>
+                    <span className="text-[13px] capitalize text-ink-2">{entry.verdict}</span>
+                    {isSolved && (
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-ok">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        +100 XP
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleEvidenceChange(entry.evidenceId)}
+                      aria-label={`Edit finding ${entry.evidenceId}`}
+                      className="btn btn-quiet ml-auto"
+                    >
+                      <Pencil />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playClick();
+                        onDeleteFinding(entry.evidenceId);
+                      }}
+                      aria-label={`Remove finding ${entry.evidenceId}`}
+                      className="btn btn-quiet"
+                    >
+                      <Trash2 />
+                    </button>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-sm text-ink-2">{entry.explanation}</p>
                 </div>
-                <p className="mt-1 line-clamp-2 text-sm text-ink-2">{entry.explanation}</p>
-              </div>
-            ))
+              );
+            })
           )}
           <div className="p-4">
             <button

@@ -21,9 +21,25 @@ import WebArchive from './components/WebArchive';
 import InvestigationReport from './components/InvestigationReport';
 import OrganizerModal from './components/OrganizerModal';
 import HelpModal from './components/HelpModal';
+import RewardOverlay from './components/RewardOverlay';
 import { CASE_META, EVIDENCE_ITEMS } from './data/caseData';
+import { DEFAULT_PROGRESSION } from './data/achievements';
 import { soundEngine } from './utils/soundEngine';
 import { moveFocusSpatially, useDeviceMode } from './utils/useDeviceMode';
+
+const FINDINGS_KEY = 'uf047_findings_v1';
+const INSPECTED_KEY = 'uf047_inspected_v1';
+const TOKEN_KEY = 'uf047_progress_token_v1';
+
+function readStoredJson(key, fallback) {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 const TABS = [
   { id: 'overview', label: 'Overview', shortLabel: 'Overview', icon: Activity },
@@ -40,8 +56,20 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(0.8);
 
-  const [inspectedIds, setInspectedIds] = useState([]);
-  const [findings, setFindings] = useState({});
+  const [inspectedIds, setInspectedIds] = useState(() => readStoredJson(INSPECTED_KEY, []));
+  const [findings, setFindings] = useState(() => readStoredJson(FINDINGS_KEY, {}));
+  const [progressToken, setProgressToken] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return localStorage.getItem(TOKEN_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [progression, setProgression] = useState(DEFAULT_PROGRESSION);
+  const [rewardToast, setRewardToast] = useState(null);
+  const [doomsdayModalOpen, setDoomsdayModalOpen] = useState(false);
+
   const [preselectedEvidenceId, setPreselectedEvidenceId] = useState(null);
   const [reportTargetId, setReportTargetId] = useState(null);
   const [evaluationResult, setEvaluationResult] = useState(null);
@@ -97,7 +125,80 @@ export default function App() {
   );
 
   const handleInspectEvidence = useCallback((id) => {
-    setInspectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setInspectedIds((prev) => {
+      const next = prev.includes(id) ? prev : [...prev, id];
+      try {
+        localStorage.setItem(INSPECTED_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  // Reconcile persisted signed progression token with the server on load (anti-tamper)
+  useEffect(() => {
+    let active = true;
+    fetch('/api/progression', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ progressToken }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.progression) return;
+        setProgression(data.progression);
+        if (data.progressToken) {
+          setProgressToken(data.progressToken);
+          try {
+            localStorage.setItem(TOKEN_KEY, data.progressToken);
+          } catch {
+            // Ignore storage errors
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const applyServerProgression = useCallback((data) => {
+    if (!data?.progression) return;
+    setProgression(data.progression);
+    if (data.progressToken) {
+      setProgressToken(data.progressToken);
+      try {
+        localStorage.setItem(TOKEN_KEY, data.progressToken);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    const newly = Array.isArray(data.newlyUnlocked) ? data.newlyUnlocked : [];
+    if (newly.length > 0) {
+      const latest = newly[newly.length - 1];
+      const xpGained = newly.length * 100;
+      const pct = Math.min(
+        100,
+        Math.round((data.progression.xp / data.progression.maxXp) * 100)
+      );
+
+      if (data.progression.allSolved) {
+        soundEngine.playDoomsdayActivation();
+        setDoomsdayModalOpen(true);
+      } else {
+        soundEngine.playAchievement();
+        setRewardToast({
+          key: `${latest.id}-${Date.now()}`,
+          achievement: latest,
+          xpGained,
+          rankTitle: data.progression.rank,
+          level: data.progression.level,
+          pct,
+        });
+      }
+    }
   }, []);
 
   const handleNavigate = useCallback(
@@ -118,17 +219,48 @@ export default function App() {
     [navigateToTab]
   );
 
-  const handleSaveFinding = useCallback((finding) => {
-    setFindings((prev) => ({
-      ...prev,
-      [finding.evidenceId]: finding,
-    }));
-  }, []);
+  const handleSaveFinding = useCallback(
+    async (finding) => {
+      const nextFindings = {
+        ...findings,
+        [finding.evidenceId]: finding,
+      };
+      setFindings(nextFindings);
+      try {
+        localStorage.setItem(FINDINGS_KEY, JSON.stringify(nextFindings));
+      } catch {
+        // Ignore storage errors
+      }
+
+      try {
+        const res = await fetch('/api/score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            findings: [finding],
+            progressToken,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          applyServerProgression(data);
+        }
+      } catch {
+        // Offline/network fallback preserves draft locally
+      }
+    },
+    [findings, progressToken, applyServerProgression]
+  );
 
   const handleDeleteFinding = useCallback((evidenceId) => {
     setFindings((prev) => {
       const next = { ...prev };
       delete next[evidenceId];
+      try {
+        localStorage.setItem(FINDINGS_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
       return next;
     });
   }, []);
@@ -138,17 +270,21 @@ export default function App() {
       const res = await fetch('/api/score', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ findings: Object.values(findings) }),
+        body: JSON.stringify({
+          findings: Object.values(findings),
+          progressToken,
+        }),
       });
       const data = await res.json();
       if (res.ok) {
         soundEngine.playSuccess();
         setEvaluationResult(data);
+        applyServerProgression(data);
       }
     } catch {
       soundEngine.playAlert();
     }
-  }, [findings]);
+  }, [findings, progressToken, applyServerProgression]);
 
   // Global keyboard & TV remote D-pad navigation
   useEffect(() => {
@@ -163,7 +299,8 @@ export default function App() {
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 
       if (e.key === 'Escape') {
-        if (helpOpen) setHelpOpen(false);
+        if (doomsdayModalOpen) setDoomsdayModalOpen(false);
+        else if (helpOpen) setHelpOpen(false);
         else if (organizerOpen) setOrganizerOpen(false);
         return;
       }
@@ -193,7 +330,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [deviceMode, helpOpen, organizerOpen, introDone, navigateToTab]);
+  }, [deviceMode, doomsdayModalOpen, helpOpen, organizerOpen, introDone, navigateToTab]);
 
   const deviceClass =
     deviceMode === 'tv'
@@ -275,7 +412,9 @@ export default function App() {
   const brand = (
     <div>
       <h1 className="text-[15px] font-semibold leading-tight">The Unknown Files</h1>
-      <p className="font-mono text-xs text-ink-3">Case {CASE_META.caseId}</p>
+      <p className="font-mono text-xs text-ink-3">
+        Case {CASE_META.caseId} · LVL {progression.level} ({progression.xp} XP)
+      </p>
     </div>
   );
 
@@ -359,6 +498,7 @@ export default function App() {
                 inspectedIds={inspectedIds}
                 findings={findings}
                 submittedFinal={Boolean(evaluationResult)}
+                progression={progression}
               />
             )}
 
@@ -392,6 +532,7 @@ export default function App() {
                 onBackToOverview={() => navigateToTab('overview')}
                 organizerRevealMode={organizerRevealMode}
                 organizerAnswerKey={organizerAnswerKey}
+                progression={progression}
               />
             )}
           </motion.div>
@@ -440,6 +581,14 @@ export default function App() {
         onUnlockSuccess={(key) => setOrganizerAnswerKey(key)}
         revealMode={organizerRevealMode}
         onToggleRevealMode={setOrganizerRevealMode}
+      />
+
+      <RewardOverlay
+        rewardToast={rewardToast}
+        onDismissToast={() => setRewardToast(null)}
+        doomsdayModalOpen={doomsdayModalOpen}
+        onCloseDoomsdayModal={() => setDoomsdayModalOpen(false)}
+        progression={progression}
       />
     </div>
   );

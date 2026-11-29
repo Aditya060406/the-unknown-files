@@ -2,9 +2,12 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import {
+  buildProgressionSnapshot,
   evaluateFindings,
   getOrganizerPasskey,
   loadAnswerKey,
+  signProgressionState,
+  verifyProgressionToken,
 } from './server/evaluator.js';
 
 function readJsonBody(req) {
@@ -44,8 +47,17 @@ function createApiMiddleware() {
 
       if (req.method === 'POST' && urlPath === '/api/score') {
         const body = await readJsonBody(req);
-        const result = evaluateFindings(body.findings);
+        const result = evaluateFindings(body.findings, body.progressToken);
         return sendJson(res, 200, result);
+      }
+
+      if (req.method === 'POST' && urlPath === '/api/progression') {
+        const body = await readJsonBody(req);
+        const verifiedIds = verifyProgressionToken(body.progressToken);
+        return sendJson(res, 200, {
+          progression: buildProgressionSnapshot(verifiedIds),
+          progressToken: signProgressionState(verifiedIds),
+        });
       }
 
       if (req.method === 'POST' && urlPath === '/api/organizer/unlock') {
