@@ -5,7 +5,17 @@
   "outputDirectory": "dist",
   "functions": {
     "api/**/*.js": {
-      "includeFiles": "server/answerKey.json"
+      "includeFiles": "server/**"
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/organizer-analytics",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/organizer-analytics/(.*)",
+      "destination": "/index.html"
+    }
+  ]
 }

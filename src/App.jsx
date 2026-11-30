@@ -23,6 +23,7 @@ import OrganizerModal from './components/OrganizerModal';
 import HelpModal from './components/HelpModal';
 import RewardOverlay from './components/RewardOverlay';
 import SidebarBadgesWidget from './components/SidebarBadgesWidget';
+import TeamRegistrationModal from './components/TeamRegistrationModal';
 import { CASE_META, EVIDENCE_ITEMS } from './data/caseData';
 import { DEFAULT_PROGRESSION } from './data/achievements';
 import { soundEngine } from './utils/soundEngine';
@@ -31,6 +32,7 @@ import { moveFocusSpatially, useDeviceMode } from './utils/useDeviceMode';
 const FINDINGS_KEY = 'uf047_findings_v1';
 const INSPECTED_KEY = 'uf047_inspected_v1';
 const TOKEN_KEY = 'uf047_progress_token_v1';
+const TEAM_SESSION_KEY = 'uf047_team_session_v1';
 
 function readStoredJson(key, fallback) {
   if (typeof window === 'undefined') return fallback;
@@ -59,6 +61,7 @@ export default function App() {
 
   const [inspectedIds, setInspectedIds] = useState(() => readStoredJson(INSPECTED_KEY, []));
   const [findings, setFindings] = useState(() => readStoredJson(FINDINGS_KEY, {}));
+  const [teamSession, setTeamSession] = useState(() => readStoredJson(TEAM_SESSION_KEY, null));
   const [progressToken, setProgressToken] = useState(() => {
     if (typeof window === 'undefined') return '';
     try {
@@ -125,17 +128,79 @@ export default function App() {
     [muted]
   );
 
-  const handleInspectEvidence = useCallback((id) => {
-    setInspectedIds((prev) => {
-      const next = prev.includes(id) ? prev : [...prev, id];
+  const syncTeamEvent = useCallback(
+    async (payload) => {
+      if (!teamSession?.teamToken) return null;
       try {
-        localStorage.setItem(INSPECTED_KEY, JSON.stringify(next));
+        const res = await fetch('/api/teams/event', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            teamToken: teamSession.teamToken,
+            progressToken,
+            ...payload,
+          }),
+        });
+        if (res.status === 401 || res.status === 404) {
+          setTeamSession(null);
+          try {
+            localStorage.removeItem(TEAM_SESSION_KEY);
+          } catch {
+            // Ignore storage errors
+          }
+          return null;
+        }
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.team) {
+          setTeamSession((prev) => {
+            if (!prev) return prev;
+            const nextSession = { ...prev, team: data.team };
+            try {
+              localStorage.setItem(TEAM_SESSION_KEY, JSON.stringify(nextSession));
+            } catch {
+              // Ignore storage errors
+            }
+            return nextSession;
+          });
+        }
+        return res.ok ? data : null;
       } catch {
-        // Ignore storage errors
+        return null;
       }
-      return next;
-    });
+    },
+    [teamSession?.teamToken, progressToken]
+  );
+
+  const handleRegisteredTeam = useCallback((session) => {
+    setTeamSession(session);
+    try {
+      localStorage.setItem(TEAM_SESSION_KEY, JSON.stringify(session));
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
+
+  useEffect(() => {
+    if (!introDone || !teamSession?.teamToken) return;
+    syncTeamEvent({ eventType: 'start' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [introDone, teamSession?.teamToken]);
+
+  const handleInspectEvidence = useCallback(
+    (id) => {
+      setInspectedIds((prev) => {
+        const next = prev.includes(id) ? prev : [...prev, id];
+        try {
+          localStorage.setItem(INSPECTED_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore storage errors
+        }
+        return next;
+      });
+      syncTeamEvent({ eventType: 'inspect', evidenceId: id });
+    },
+    [syncTeamEvent]
+  );
 
   // Reconcile persisted signed progression token with the server on load (anti-tamper)
   useEffect(() => {
@@ -233,6 +298,18 @@ export default function App() {
         // Ignore storage errors
       }
 
+      if (teamSession?.teamToken) {
+        const data = await syncTeamEvent({
+          eventType: 'save_finding',
+          findings: nextFindings,
+          progressToken,
+        });
+        if (data?.evaluation) {
+          applyServerProgression(data.evaluation);
+        }
+        return;
+      }
+
       try {
         const res = await fetch('/api/score', {
           method: 'POST',
@@ -250,23 +327,42 @@ export default function App() {
         // Offline/network fallback preserves draft locally
       }
     },
-    [findings, progressToken, applyServerProgression]
+    [findings, progressToken, applyServerProgression, teamSession?.teamToken, syncTeamEvent]
   );
 
-  const handleDeleteFinding = useCallback((evidenceId) => {
-    setFindings((prev) => {
-      const next = { ...prev };
-      delete next[evidenceId];
+  const handleDeleteFinding = useCallback(
+    (evidenceId) => {
+      const nextFindings = { ...findings };
+      delete nextFindings[evidenceId];
+      setFindings(nextFindings);
       try {
-        localStorage.setItem(FINDINGS_KEY, JSON.stringify(next));
+        localStorage.setItem(FINDINGS_KEY, JSON.stringify(nextFindings));
       } catch {
         // Ignore storage errors
       }
-      return next;
-    });
-  }, []);
+      syncTeamEvent({
+        eventType: 'delete_finding',
+        findings: nextFindings,
+      });
+    },
+    [findings, syncTeamEvent]
+  );
 
   const handleFinalSubmit = useCallback(async () => {
+    if (teamSession?.teamToken) {
+      const data = await syncTeamEvent({
+        eventType: 'submit_final',
+        findings,
+        progressToken,
+      });
+      if (data?.evaluation) {
+        soundEngine.playSuccess();
+        setEvaluationResult(data.evaluation);
+        applyServerProgression(data.evaluation);
+        return;
+      }
+    }
+
     try {
       const res = await fetch('/api/score', {
         method: 'POST',
@@ -285,7 +381,7 @@ export default function App() {
     } catch {
       soundEngine.playAlert();
     }
-  }, [findings, progressToken, applyServerProgression]);
+  }, [findings, progressToken, applyServerProgression, teamSession?.teamToken, syncTeamEvent]);
 
   // Global keyboard & TV remote D-pad navigation
   useEffect(() => {
@@ -416,6 +512,11 @@ export default function App() {
       <p className="font-mono text-xs text-ink-3">
         Case {CASE_META.caseId} · LVL {progression.level} ({progression.xp} XP)
       </p>
+      {teamSession?.team && (
+        <p className="mt-1 truncate font-mono text-[11px] text-ok">
+          {teamSession.team.teamName} · {teamSession.team.teamId}
+        </p>
+      )}
     </div>
   );
 
@@ -606,6 +707,10 @@ export default function App() {
         onCloseDoomsdayModal={() => setDoomsdayModalOpen(false)}
         progression={progression}
       />
+
+      {!teamSession?.teamToken && (
+        <TeamRegistrationModal onRegistered={handleRegisteredTeam} />
+      )}
     </div>
   );
 }

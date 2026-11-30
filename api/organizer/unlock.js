@@ -1,4 +1,5 @@
 import { getOrganizerPasskey, loadAnswerKey } from '../../server/evaluator.js';
+import { isOrganizerRequestAuthorized } from '../../server/auth.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -6,7 +7,9 @@ export default async function handler(req, res) {
   }
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-    if (String(body.passkey || '').trim() !== getOrganizerPasskey()) {
+    const sessionOk = isOrganizerRequestAuthorized(req);
+    const passOk = String(body.passkey || '').trim() === getOrganizerPasskey();
+    if (!sessionOk && !passOk) {
       return res.status(401).json({
         authorized: false,
         error: 'The passkey is not correct.',
