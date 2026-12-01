@@ -83,6 +83,7 @@ function createApiMiddleware() {
           teamName: body.teamName,
           memberName: body.memberName,
           members: body.members,
+          memberList: body.memberList,
           teamCode: body.teamCode,
         });
         return sendJson(res, 201, result);

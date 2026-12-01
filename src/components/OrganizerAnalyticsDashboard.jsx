@@ -75,14 +75,13 @@ export default function OrganizerAnalyticsDashboard() {
   const [authLoading, setAuthLoading] = useState(false);
 
   const [snapshot, setSnapshot] = useState(null);
-  const [answerKey, setAnswerKey] = useState(null);
   const [syncMode, setSyncMode] = useState('connecting'); // 'sse' | 'polling' | 'connecting'
-  const [activeView, setActiveView] = useState('leaderboard'); // 'leaderboard' | 'team' | 'evidence' | 'answers'
+  const [activeView, setActiveView] = useState('leaderboard'); // 'leaderboard' | 'team' | 'evidence'
   const [selectedTeamId, setSelectedTeamId] = useState(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [sortMode, setSortMode] = useState('winners'); // 'winners' | 'submission_asc' | 'duration_asc'
+  const [sortMode, setSortMode] = useState('submission_asc'); // 'submission_asc' | 'winners' | 'duration_asc'
   const [deletingId, setDeletingId] = useState(null);
 
   const authorized = Boolean(orgToken);
@@ -105,28 +104,11 @@ export default function OrganizerAnalyticsDashboard() {
     return null;
   }, [orgToken]);
 
-  const fetchAnswerKey = useCallback(async () => {
-    if (!orgToken) return;
-    const res = await fetch('/api/organizer/unlock', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${orgToken}`,
-      },
-      body: JSON.stringify({}),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.authorized) setAnswerKey(data.answerKey);
-    }
-  }, [orgToken]);
-
   // Real-time SSE stream + automatic polling fallback when authorized (always asks for passkey on load/refresh)
   useEffect(() => {
     if (!orgToken) return;
 
     fetchAnalytics();
-    fetchAnswerKey();
 
     let es = null;
     let pollTimer = null;
@@ -157,7 +139,7 @@ export default function OrganizerAnalyticsDashboard() {
       if (es) es.close();
       if (pollTimer) clearInterval(pollTimer);
     };
-  }, [orgToken, fetchAnalytics, fetchAnswerKey]);
+  }, [orgToken, fetchAnalytics]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -190,7 +172,6 @@ export default function OrganizerAnalyticsDashboard() {
     setOrgToken('');
     setPasskey('');
     setSnapshot(null);
-    setAnswerKey(null);
   };
 
   const handleExportCsv = (type, teamId = '') => {
@@ -417,10 +398,9 @@ export default function OrganizerAnalyticsDashboard() {
         {/* Organizer Navigation Tabs */}
         <div className="mx-auto mt-3 flex max-w-7xl flex-wrap gap-2 border-t border-line pt-3">
           {[
-            ['leaderboard', 'Live Overview & Leaderboard'],
-            ['team', 'Individual Team Analytics'],
+            ['leaderboard', 'Winners & Submission List'],
+            ['team', 'Individual Team Badges & Log'],
             ['evidence', 'Evidence Analytics & Exports'],
-            ['answers', 'Answer Key Reference'],
           ].map(([id, label]) => (
             <button
               key={id}
@@ -844,42 +824,6 @@ export default function OrganizerAnalyticsDashboard() {
           </div>
         )}
 
-        {/* VIEW 4: ANSWER KEY REFERENCE */}
-        {activeView === 'answers' && (
-          <div className="space-y-4">
-            {!answerKey ? (
-              <div className="panel p-6 text-sm text-ink-3">Loading organizer answer key...</div>
-            ) : (
-              answerKey.items.map((item) => (
-                <section key={item.id} className="panel overflow-hidden">
-                  <h4 className="panel-head">
-                    <span className="flex items-center gap-2">
-                      <span className="etag">{item.id}</span>
-                      <span>{item.title}</span>
-                    </span>
-                    <span className="text-xs font-normal text-ink-3">
-                      Verdict: {item.expectedVerdict} (15 pts max)
-                    </span>
-                  </h4>
-                  <dl className="fields">
-                    <div>
-                      <dt>Location</dt>
-                      <dd>{item.location}</dd>
-                    </div>
-                    <div>
-                      <dt>Explanation</dt>
-                      <dd>{item.explanation}</dd>
-                    </div>
-                    <div>
-                      <dt>Why Suspicious</dt>
-                      <dd>{item.whySuspicious}</dd>
-                    </div>
-                  </dl>
-                </section>
-              ))
-            )}
-          </div>
-        )}
       </main>
     </div>
   );

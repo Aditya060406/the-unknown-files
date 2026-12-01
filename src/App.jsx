@@ -109,8 +109,6 @@ export default function App() {
 
   const [helpOpen, setHelpOpen] = useState(false);
   const [organizerOpen, setOrganizerOpen] = useState(false);
-  const [organizerAnswerKey, setOrganizerAnswerKey] = useState(null);
-  const [organizerRevealMode, setOrganizerRevealMode] = useState(false);
 
   const { activeMode: deviceMode } = useDeviceMode();
 
@@ -847,8 +845,6 @@ export default function App() {
                 onFinalSubmit={handleFinalSubmit}
                 onResetReport={() => setEvaluationResult(null)}
                 onBackToOverview={() => navigateToTab('overview')}
-                organizerRevealMode={organizerRevealMode}
-                organizerAnswerKey={organizerAnswerKey}
                 progression={progression}
               />
             )}
@@ -893,15 +889,7 @@ export default function App() {
 
       <OrganizerModal
         isOpen={organizerOpen}
-        onClose={() => {
-          setOrganizerOpen(false);
-          setOrganizerAnswerKey(null);
-          setOrganizerRevealMode(false);
-        }}
-        answerKey={organizerAnswerKey}
-        onUnlockSuccess={(key) => setOrganizerAnswerKey(key)}
-        revealMode={organizerRevealMode}
-        onToggleRevealMode={setOrganizerRevealMode}
+        onClose={() => setOrganizerOpen(false)}
       />
 
       <RewardOverlay

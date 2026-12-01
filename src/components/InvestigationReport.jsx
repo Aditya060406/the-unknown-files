@@ -117,30 +117,7 @@ export default function InvestigationReport({
           </dl>
         </section>
 
-        {!organizerRevealMode && (
-          <p className="note">The correct answers stay hidden until the organizer shows them.</p>
-        )}
-
-        {organizerRevealMode && organizerAnswerKey && (
-          <section className="panel overflow-hidden">
-            <h3 className="panel-head">Correct explanations (shown by the organizer)</h3>
-            {organizerAnswerKey.items.map((item) => {
-              const row = evaluationResult.breakdown.find((b) => b.evidenceId === item.id);
-              return (
-                <div key={item.id} className="border-b border-line p-4 last:border-b-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 text-sm font-semibold">
-                      <span className="etag">{item.id}</span>
-                      {item.title}
-                    </span>
-                    <span className="font-mono text-xs text-ink-3">{row ? row.points : 0} of 15 points</span>
-                  </div>
-                  <p className="mt-2 text-sm text-ink-2">{item.explanation}</p>
-                </div>
-              );
-            })}
-          </section>
-        )}
+        <p className="note">Your team score and badge achievements have been recorded by the server.</p>
 
         <div className="flex flex-wrap gap-2">
           {onBackToOverview && (

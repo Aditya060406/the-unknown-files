@@ -6,8 +6,10 @@ export default function TeamRegistrationModal({ onRegistered }) {
   const [mode, setMode] = useState('leader'); // 'leader' | 'member'
   const [teamName, setTeamName] = useState('');
   const [teamCode, setTeamCode] = useState('');
-  const [memberName, setMemberName] = useState('');
-  const [extraMembers, setExtraMembers] = useState('');
+  const [leaderName, setLeaderName] = useState('');
+  const [member2Name, setMember2Name] = useState('');
+  const [member3Name, setMember3Name] = useState('');
+  const [memberLoginName, setMemberLoginName] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -19,40 +21,57 @@ export default function TeamRegistrationModal({ onRegistered }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const cleanMember = memberName.trim();
-    if (cleanMember.length < 2) {
-      soundEngine.playAlert();
-      setError('Enter your name (at least 2 characters).');
-      return;
-    }
 
-    if (mode === 'leader' && teamName.trim().length < 2) {
-      soundEngine.playAlert();
-      setError('Enter a team name of at least 2 characters.');
-      return;
-    }
-
-    if (mode === 'member' && teamCode.trim().length < 2) {
-      soundEngine.playAlert();
-      setError('Enter the Team ID (e.g. UF047-XXXXX) or exact Team Name from your leader.');
-      return;
+    if (mode === 'leader') {
+      if (teamName.trim().length < 2) {
+        soundEngine.playAlert();
+        setError('Enter a team name of at least 2 characters.');
+        return;
+      }
+      if (leaderName.trim().length < 2) {
+        soundEngine.playAlert();
+        setError('Enter the Team Leader name (at least 2 characters).');
+        return;
+      }
+      if (member2Name.trim() && member2Name.trim().length < 2) {
+        soundEngine.playAlert();
+        setError('Member 2 name must be at least 2 characters.');
+        return;
+      }
+      if (member3Name.trim() && member3Name.trim().length < 2) {
+        soundEngine.playAlert();
+        setError('Member 3 name must be at least 2 characters.');
+        return;
+      }
+    } else {
+      if (teamCode.trim().length < 2) {
+        soundEngine.playAlert();
+        setError('Enter the Team ID (e.g. UF047-XXXXX) or exact Team Name from your leader.');
+        return;
+      }
+      if (memberLoginName.trim().length < 2) {
+        soundEngine.playAlert();
+        setError('Enter your registered member name (at least 2 characters).');
+        return;
+      }
     }
 
     setError('');
     setSubmitting(true);
     try {
+      const extraMembers = [member2Name.trim(), member3Name.trim()].filter(Boolean);
       const payload =
         mode === 'leader'
           ? {
               mode: 'leader',
               teamName: teamName.trim(),
-              memberName: cleanMember,
-              members: extraMembers.trim(),
+              memberName: leaderName.trim(),
+              memberList: extraMembers,
             }
           : {
               mode: 'member',
               teamCode: teamCode.trim(),
-              memberName: cleanMember,
+              memberName: memberLoginName.trim(),
             };
 
       const res = await fetch('/api/teams/register', {
@@ -71,7 +90,7 @@ export default function TeamRegistrationModal({ onRegistered }) {
       onRegistered({
         team: data.team,
         member: data.member || {
-          name: cleanMember,
+          name: mode === 'leader' ? leaderName.trim() : memberLoginName.trim(),
           role: mode,
         },
         teamToken: data.teamToken,
@@ -98,7 +117,7 @@ export default function TeamRegistrationModal({ onRegistered }) {
             <Shield className="h-4 w-4" strokeWidth={1.5} />
             <span>Investigator Check-In</span>
           </span>
-          <span className="text-xs font-normal text-ink-3">Case UF-047</span>
+          <span className="text-xs font-normal text-ink-3">Max 3 / Team</span>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5">
@@ -109,7 +128,7 @@ export default function TeamRegistrationModal({ onRegistered }) {
               onClick={() => handleModeSwitch('leader')}
               className={`flex items-center justify-center gap-1.5 rounded px-3 py-2 font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer ${
                 mode === 'leader'
-                  ? 'bg-accent/15 font-semibold text-accent border border-accent/40'
+                  ? 'border border-accent/40 bg-accent/15 font-semibold text-accent'
                   : 'text-ink-3 hover:text-ink'
               }`}
             >
@@ -121,7 +140,7 @@ export default function TeamRegistrationModal({ onRegistered }) {
               onClick={() => handleModeSwitch('member')}
               className={`flex items-center justify-center gap-1.5 rounded px-3 py-2 font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer ${
                 mode === 'member'
-                  ? 'bg-accent/15 font-semibold text-accent border border-accent/40'
+                  ? 'border border-accent/40 bg-accent/15 font-semibold text-accent'
                   : 'text-ink-3 hover:text-ink'
               }`}
             >
@@ -130,10 +149,10 @@ export default function TeamRegistrationModal({ onRegistered }) {
             </button>
           </div>
 
-          <p className="text-sm leading-relaxed text-ink-2">
+          <p className="text-xs leading-relaxed text-ink-2">
             {mode === 'leader'
-              ? 'Create your team and share the generated Team ID with teammates so everyone syncs badges and rank together.'
-              : 'Join an existing team created by your Leader. All solved badges and levels sync across your whole team.'}
+              ? 'Team size is max 3 (1 Leader + up to 2 Members). The Leader must register the whole team here before members can sign in.'
+              : 'Enter the Team ID or exact Team Name and your exact name registered by your Leader. All badges and levels sync across the team.'}
           </p>
 
           {mode === 'leader' ? (
@@ -157,33 +176,49 @@ export default function TeamRegistrationModal({ onRegistered }) {
 
               <div>
                 <label htmlFor="leader-name-input" className="field-label">
-                  Your Name (Leader)
+                  Member 1 · Team Leader (Required)
                 </label>
                 <input
                   id="leader-name-input"
                   type="text"
                   required
                   maxLength={48}
-                  value={memberName}
-                  onChange={(e) => setMemberName(e.target.value)}
+                  value={leaderName}
+                  onChange={(e) => setLeaderName(e.target.value)}
                   placeholder="e.g. Aditya"
                   className="input"
                 />
               </div>
 
-              <div>
-                <label htmlFor="team-members-input" className="field-label">
-                  Other Member Names (Optional)
-                </label>
-                <input
-                  id="team-members-input"
-                  type="text"
-                  maxLength={160}
-                  value={extraMembers}
-                  onChange={(e) => setExtraMembers(e.target.value)}
-                  placeholder="e.g. Aarav, Diya"
-                  className="input"
-                />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="member2-input" className="field-label">
+                    Member 2 (Optional)
+                  </label>
+                  <input
+                    id="member2-input"
+                    type="text"
+                    maxLength={48}
+                    value={member2Name}
+                    onChange={(e) => setMember2Name(e.target.value)}
+                    placeholder="e.g. Rohan"
+                    className="input"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="member3-input" className="field-label">
+                    Member 3 (Optional)
+                  </label>
+                  <input
+                    id="member3-input"
+                    type="text"
+                    maxLength={48}
+                    value={member3Name}
+                    onChange={(e) => setMember3Name(e.target.value)}
+                    placeholder="e.g. Diya"
+                    className="input"
+                  />
+                </div>
               </div>
             </>
           ) : (
@@ -207,15 +242,15 @@ export default function TeamRegistrationModal({ onRegistered }) {
 
               <div>
                 <label htmlFor="member-name-input" className="field-label">
-                  Your Name (Member)
+                  Your Name (Registered by Leader)
                 </label>
                 <input
                   id="member-name-input"
                   type="text"
                   required
                   maxLength={48}
-                  value={memberName}
-                  onChange={(e) => setMemberName(e.target.value)}
+                  value={memberLoginName}
+                  onChange={(e) => setMemberLoginName(e.target.value)}
                   placeholder="e.g. Rohan"
                   className="input"
                 />
@@ -238,11 +273,11 @@ export default function TeamRegistrationModal({ onRegistered }) {
             <span>
               {submitting
                 ? mode === 'leader'
-                  ? 'Creating team...'
-                  : 'Joining team...'
+                  ? 'Registering full team...'
+                  : 'Verifying member...'
                 : mode === 'leader'
-                ? 'Register as Leader & Enter'
-                : 'Join as Member & Enter'}
+                ? 'Register Full Team & Enter'
+                : 'Sign In as Member'}
             </span>
           </button>
         </form>

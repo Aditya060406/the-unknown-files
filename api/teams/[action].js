@@ -26,6 +26,7 @@ export default async function handler(req, res) {
         teamName: body.teamName,
         memberName: body.memberName,
         members: body.members,
+        memberList: body.memberList,
         teamCode: body.teamCode,
       });
       return res.status(201).json(result);

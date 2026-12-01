@@ -115,11 +115,14 @@ function generateTeamId() {
   return `UF047-${token}`;
 }
 
+const MAX_TEAM_SIZE = 3;
+
 export async function registerParticipantTeam({
   mode = 'leader',
   teamName,
   memberName,
   members = '',
+  memberList = null,
   teamCode = '',
 }) {
   const cleanMode = String(mode || 'leader').trim().toLowerCase() === 'member' ? 'member' : 'leader';
@@ -150,16 +153,21 @@ export async function registerParticipantTeam({
     const existingMemberIdx = roster.findIndex(
       (m) => String(m?.name || '').trim().toLowerCase() === cleanMemberName.toLowerCase()
     );
-    let assignedRole = 'member';
-    if (existingMemberIdx >= 0) {
-      assignedRole = roster[existingMemberIdx].role === 'leader' ? 'leader' : 'member';
-      roster[existingMemberIdx] = {
-        ...roster[existingMemberIdx],
-        joinedAt: roster[existingMemberIdx].joinedAt || now,
-      };
-    } else {
-      roster.push({ name: cleanMemberName, role: 'member', joinedAt: now });
+
+    if (existingMemberIdx < 0) {
+      const err = new Error(
+        `Your name "${cleanMemberName}" is not registered under "${existing.teamName}". Ask your Leader to register the whole team (max ${MAX_TEAM_SIZE} members).`
+      );
+      err.statusCode = 403;
+      throw err;
     }
+
+    const assignedRole = roster[existingMemberIdx].role === 'leader' ? 'leader' : 'member';
+    const memberCanonicalName = roster[existingMemberIdx].name || cleanMemberName;
+    roster[existingMemberIdx] = {
+      ...roster[existingMemberIdx],
+      joinedAt: roster[existingMemberIdx].joinedAt || now,
+    };
 
     existing.memberRoster = roster;
     existing.members = formatRosterSummary(existing.leaderName, roster);
@@ -170,20 +178,20 @@ export async function registerParticipantTeam({
     const saved = await saveTeamRecord(existing);
     const teamToken = signTeamToken({
       teamId: saved.teamId,
-      memberName: cleanMemberName,
+      memberName: memberCanonicalName,
       role: assignedRole,
     });
     const progression = buildProgressionSnapshot(saved.solvedIds || []);
     return {
       team: sanitizeTeamForParticipant(saved),
-      member: { name: cleanMemberName, role: assignedRole },
+      member: { name: memberCanonicalName, role: assignedRole },
       teamToken,
       progression,
       progressToken: signProgressionState(progression.solvedIds),
     };
   }
 
-  // Leader registration creates a new team
+  // Leader registration creates a new team (max 3 total members)
   const cleanName = String(teamName || '').trim().slice(0, 64);
   if (cleanName.length < 2) {
     const err = new Error('Team name must be at least 2 characters.');
@@ -191,21 +199,47 @@ export async function registerParticipantTeam({
     throw err;
   }
 
-  const cleanLeader = String(memberName || '').trim().slice(0, 48) || cleanName;
+  const cleanLeader = String(memberName || '').trim().slice(0, 48);
+  if (cleanLeader.length < 2) {
+    const err = new Error('Leader name must be at least 2 characters.');
+    err.statusCode = 400;
+    throw err;
+  }
+
   const duplicate = await getTeamByExactName(cleanName);
   if (duplicate) {
     const err = new Error(
-      `Team "${cleanName}" is already registered (ID: ${duplicate.teamId}). Switch to "Register as Member" to join it, or pick a different team name.`
+      `Team "${cleanName}" is already registered (ID: ${duplicate.teamId}). Switch to "Member Sign-In" to join it, or pick a different team name.`
     );
     err.statusCode = 409;
     throw err;
   }
 
-  const extraNames = String(members || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 2 && s.toLowerCase() !== cleanLeader.toLowerCase())
-    .slice(0, 8);
+  const rawExtras = Array.isArray(memberList)
+    ? memberList
+    : String(members || '').split(',');
+
+  const seenLower = new Set([cleanLeader.toLowerCase()]);
+  const extraNames = [];
+  for (const raw of rawExtras) {
+    const trimmed = String(raw || '').trim().slice(0, 48);
+    if (!trimmed) continue;
+    if (trimmed.length < 2) {
+      const err = new Error('Each member name must be at least 2 characters.');
+      err.statusCode = 400;
+      throw err;
+    }
+    const lower = trimmed.toLowerCase();
+    if (seenLower.has(lower)) continue;
+    seenLower.add(lower);
+    extraNames.push(trimmed);
+  }
+
+  if (1 + extraNames.length > MAX_TEAM_SIZE) {
+    const err = new Error(`Maximum team size is ${MAX_TEAM_SIZE} (1 Leader + up to 2 Members).`);
+    err.statusCode = 400;
+    throw err;
+  }
 
   const memberRoster = [
     { name: cleanLeader, role: 'leader', joinedAt: now },
