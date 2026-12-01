@@ -1,0 +1,312 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Award, Download, KeyRound, RefreshCw, Trash2, Trophy, X } from 'lucide-react';
+import { soundEngine } from '../utils/soundEngine';
+
+function formatSubmissionTime(iso) {
+  if (!iso) return 'Not submitted';
+  try {
+    return new Date(iso).toLocaleString([], {
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  } catch {
+    return String(iso);
+  }
+}
+
+export default function LeaderboardModal({ isOpen, onClose }) {
+  const [passkey, setPasskey] = useState('');
+  const [sessionToken, setSessionToken] = useState('');
+  const [snapshot, setSnapshot] = useState(null);
+  const [sortMode, setSortMode] = useState('submission_asc'); // 'submission_asc' | 'winners'
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [deletingId, setDeletingId] = useState('');
+
+  // Always clear session and passkey when closed so Leaderboard ALWAYS asks for passkey
+  useEffect(() => {
+    if (!isOpen) {
+      setPasskey('');
+      setSessionToken('');
+      setSnapshot(null);
+      setError('');
+      setLoading(false);
+    }
+  }, [isOpen]);
+
+  const fetchLeaderboard = useCallback(async (token) => {
+    if (!token) return;
+    const res = await fetch('/api/organizer/analytics', {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    if (res.status === 401) {
+      setSessionToken('');
+      setSnapshot(null);
+      return;
+    }
+    if (res.ok) {
+      const data = await res.json();
+      setSnapshot(data);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || !sessionToken) return;
+    fetchLeaderboard(sessionToken);
+    const timer = setInterval(() => fetchLeaderboard(sessionToken), 4000);
+    return () => clearInterval(timer);
+  }, [isOpen, sessionToken, fetchLeaderboard]);
+
+  const handleUnlock = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await fetch('/api/organizer/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passkey }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.authorized || !data.sessionToken) {
+        soundEngine.playAlert();
+        setError(data.error || 'The passkey is not correct.');
+      } else {
+        soundEngine.playSuccess();
+        setPasskey('');
+        setSessionToken(data.sessionToken);
+        await fetchLeaderboard(data.sessionToken);
+      }
+    } catch {
+      soundEngine.playAlert();
+      setError('Server connection failed. Try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteTeam = async (teamId) => {
+    if (!sessionToken) return;
+    if (!window.confirm(`Remove team ${teamId} from the leaderboard?`)) return;
+    setDeletingId(teamId);
+    try {
+      await fetch(`/api/organizer/team?teamId=${encodeURIComponent(teamId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${sessionToken}` },
+      });
+      await fetchLeaderboard(sessionToken);
+    } finally {
+      setDeletingId('');
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (!sessionToken) return;
+    const params = new URLSearchParams({
+      type: 'leaderboard',
+      token: sessionToken,
+    });
+    window.open(`/api/organizer/export?${params.toString()}`, '_blank');
+  };
+
+  const rows = useMemo(() => {
+    const list = snapshot?.leaderboard || [];
+    if (sortMode === 'submission_asc') {
+      return [...list].sort((a, b) => {
+        if (a.submittedAt && b.submittedAt) {
+          const diff = new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime();
+          if (diff !== 0) return diff;
+        }
+        if (a.submittedAt) return -1;
+        if (b.submittedAt) return 1;
+        return new Date(a.registeredAt).getTime() - new Date(b.registeredAt).getTime();
+      });
+    }
+    return list;
+  }, [snapshot, sortMode]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Leaderboard"
+        onClick={(e) => e.stopPropagation()}
+        className="dialog max-w-4xl"
+      >
+        <div className="panel-head">
+          <h3 className="flex items-center gap-2">
+            <Trophy className="h-4 w-4 text-accent" />
+            <span>Leaderboard · Submission Time &amp; Badges</span>
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close leaderboard"
+            className="btn"
+          >
+            <X />
+          </button>
+        </div>
+
+        {!sessionToken ? (
+          <form onSubmit={handleUnlock} className="max-w-md space-y-4 p-5">
+            <p className="text-sm leading-relaxed text-ink-2">
+              This leaderboard is restricted. Enter the passkey to view team submission times in ascending order and badges achieved by each team. Passkey is required every time.
+            </p>
+            <div>
+              <label htmlFor="leaderboard-passkey" className="field-label">
+                Passkey
+              </label>
+              <input
+                id="leaderboard-passkey"
+                type="password"
+                autoFocus
+                required
+                value={passkey}
+                onChange={(e) => setPasskey(e.target.value)}
+                placeholder="Enter passkey"
+                className="input"
+              />
+            </div>
+            {error && (
+              <p role="alert" className="text-sm text-danger">
+                {error}
+              </p>
+            )}
+            <button type="submit" disabled={loading} className="btn btn-primary">
+              <KeyRound className="h-4 w-4" />
+              <span>{loading ? 'Checking passkey...' : 'Unlock Leaderboard'}</span>
+            </button>
+          </form>
+        ) : (
+          <div className="space-y-4 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSortMode('submission_asc')}
+                  className={`btn !min-h-8 !px-3 !py-1 text-xs ${
+                    sortMode === 'submission_asc' ? 'btn-primary' : ''
+                  }`}
+                >
+                  Submission Time ↑ (Asc)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSortMode('winners')}
+                  className={`btn !min-h-8 !px-3 !py-1 text-xs ${
+                    sortMode === 'winners' ? 'btn-primary' : ''
+                  }`}
+                >
+                  Winners (Badges ↓ · Time ↑)
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fetchLeaderboard(sessionToken)}
+                  className="btn !min-h-8 !px-2.5 !py-1 text-xs"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>Refresh</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="btn btn-primary !min-h-8 !px-3 !py-1 text-xs"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto rounded border border-line">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Team Name &amp; Members</th>
+                    <th>Badges Achieved</th>
+                    <th>Submission Time</th>
+                    <th>Status</th>
+                    <th>Remove</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-sm text-ink-3">
+                        No teams registered yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    rows.map((row, idx) => {
+                      const badgeIds = row.badgesAchieved?.ids || [];
+                      return (
+                        <tr key={row.teamId}>
+                          <td className="font-mono font-bold text-accent">#{idx + 1}</td>
+                          <td>
+                            <div className="font-semibold text-ink">{row.teamName}</div>
+                            <div className="font-mono text-xs text-ink-3">
+                              {row.teamId}
+                              {row.members ? ` · ${row.members}` : ''}
+                            </div>
+                          </td>
+                          <td>
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-ink">
+                                <Award className="h-3.5 w-3.5 text-accent" />
+                                {badgeIds.length}/7
+                              </span>
+                              {badgeIds.map((id) => (
+                                <span
+                                  key={id}
+                                  className="rounded border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent"
+                                >
+                                  {id}
+                                </span>
+                              ))}
+                              {row.badgesAchieved?.allSolved && (
+                                <span className="rounded border border-[#ef4444]/50 bg-[#2a0a0a] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#fca5a5]">
+                                  DOOMSDAY
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="font-mono text-xs text-ink-2">
+                            {formatSubmissionTime(row.submittedAt)}
+                          </td>
+                          <td className="font-mono text-xs">{row.status}</td>
+                          <td>
+                            <button
+                              type="button"
+                              disabled={deletingId === row.teamId}
+                              onClick={() => handleDeleteTeam(row.teamId)}
+                              aria-label={`Remove ${row.teamName}`}
+                              className="btn !min-h-8 !px-2 !py-1 text-danger"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

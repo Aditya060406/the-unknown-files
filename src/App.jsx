@@ -10,6 +10,7 @@ import {
   LogOut,
   RotateCcw,
   Trash2,
+  Trophy,
   Users,
   Volume2,
   VolumeX,
@@ -21,6 +22,7 @@ import SuspectProfiles from './components/SuspectProfiles';
 import WebArchive from './components/WebArchive';
 import InvestigationReport from './components/InvestigationReport';
 import HelpModal from './components/HelpModal';
+import LeaderboardModal from './components/LeaderboardModal';
 import RewardOverlay from './components/RewardOverlay';
 import SidebarBadgesWidget from './components/SidebarBadgesWidget';
 import TeamRegistrationModal from './components/TeamRegistrationModal';
@@ -106,6 +108,7 @@ export default function App() {
   const [evaluationResult, setEvaluationResult] = useState(null);
 
   const [helpOpen, setHelpOpen] = useState(false);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
 
   const { activeMode: deviceMode } = useDeviceMode();
 
@@ -558,13 +561,14 @@ export default function App() {
       if (e.key === 'Escape') {
         if (doomsdayModalOpen) setDoomsdayModalOpen(false);
         else if (helpOpen) setHelpOpen(false);
+        else if (leaderboardOpen) setLeaderboardOpen(false);
         return;
       }
 
       if (isTyping) return;
 
       // Number keys 1-5 switch main tabs quickly on PC/TV keyboards
-      if (introDone && !helpOpen) {
+      if (introDone && !helpOpen && !leaderboardOpen) {
         const num = parseInt(e.key, 10);
         if (num >= 1 && num <= TABS.length) {
           e.preventDefault();
@@ -586,7 +590,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [deviceMode, doomsdayModalOpen, helpOpen, introDone, navigateToTab]);
+  }, [deviceMode, doomsdayModalOpen, helpOpen, leaderboardOpen, introDone, navigateToTab]);
 
   const deviceClass =
     deviceMode === 'tv'
@@ -644,6 +648,7 @@ export default function App() {
     },
     { label: 'Guide', icon: HelpCircle, run: () => setHelpOpen(true) },
     { label: 'Replay intro', icon: RotateCcw, run: () => setIntroDone(false) },
+    { label: 'Leaderboard', icon: Trophy, run: () => setLeaderboardOpen(true) },
     ...(teamSession?.teamToken
       ? [
           { label: 'Log out', icon: LogOut, run: handleLogout },
@@ -874,6 +879,11 @@ export default function App() {
         onClose={() => setHelpOpen(false)}
         onReplayIntro={() => setIntroDone(false)}
         deviceMode={deviceMode}
+      />
+
+      <LeaderboardModal
+        isOpen={leaderboardOpen}
+        onClose={() => setLeaderboardOpen(false)}
       />
 
       <RewardOverlay
