@@ -14,8 +14,6 @@ export default function InvestigationReport({
   onFinalSubmit,
   onResetReport,
   onBackToOverview,
-  organizerRevealMode,
-  organizerAnswerKey,
   progression = DEFAULT_PROGRESSION,
 }) {
   const [evidenceId, setEvidenceId] = useState(preselectedId || 'E-01');

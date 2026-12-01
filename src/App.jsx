@@ -7,7 +7,6 @@ import {
   FolderSearch,
   Globe,
   HelpCircle,
-  KeyRound,
   LogOut,
   RotateCcw,
   Trash2,
@@ -21,7 +20,6 @@ import EvidenceRoom from './components/EvidenceRoom';
 import SuspectProfiles from './components/SuspectProfiles';
 import WebArchive from './components/WebArchive';
 import InvestigationReport from './components/InvestigationReport';
-import OrganizerModal from './components/OrganizerModal';
 import HelpModal from './components/HelpModal';
 import RewardOverlay from './components/RewardOverlay';
 import SidebarBadgesWidget from './components/SidebarBadgesWidget';
@@ -108,7 +106,6 @@ export default function App() {
   const [evaluationResult, setEvaluationResult] = useState(null);
 
   const [helpOpen, setHelpOpen] = useState(false);
-  const [organizerOpen, setOrganizerOpen] = useState(false);
 
   const { activeMode: deviceMode } = useDeviceMode();
 
@@ -555,26 +552,19 @@ export default function App() {
   // Global keyboard & TV remote D-pad navigation
   useEffect(() => {
     const onKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'o') {
-        e.preventDefault();
-        setOrganizerOpen(true);
-        return;
-      }
-
       const tag = document.activeElement?.tagName;
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 
       if (e.key === 'Escape') {
         if (doomsdayModalOpen) setDoomsdayModalOpen(false);
         else if (helpOpen) setHelpOpen(false);
-        else if (organizerOpen) setOrganizerOpen(false);
         return;
       }
 
       if (isTyping) return;
 
       // Number keys 1-5 switch main tabs quickly on PC/TV keyboards
-      if (introDone && !helpOpen && !organizerOpen) {
+      if (introDone && !helpOpen) {
         const num = parseInt(e.key, 10);
         if (num >= 1 && num <= TABS.length) {
           e.preventDefault();
@@ -596,7 +586,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [deviceMode, doomsdayModalOpen, helpOpen, organizerOpen, introDone, navigateToTab]);
+  }, [deviceMode, doomsdayModalOpen, helpOpen, introDone, navigateToTab]);
 
   const deviceClass =
     deviceMode === 'tv'
@@ -654,7 +644,6 @@ export default function App() {
     },
     { label: 'Guide', icon: HelpCircle, run: () => setHelpOpen(true) },
     { label: 'Replay intro', icon: RotateCcw, run: () => setIntroDone(false) },
-    { label: 'Organizer', icon: KeyRound, run: () => setOrganizerOpen(true) },
     ...(teamSession?.teamToken
       ? [
           { label: 'Log out', icon: LogOut, run: handleLogout },
@@ -885,11 +874,6 @@ export default function App() {
         onClose={() => setHelpOpen(false)}
         onReplayIntro={() => setIntroDone(false)}
         deviceMode={deviceMode}
-      />
-
-      <OrganizerModal
-        isOpen={organizerOpen}
-        onClose={() => setOrganizerOpen(false)}
       />
 
       <RewardOverlay

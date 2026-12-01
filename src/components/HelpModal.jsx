@@ -32,7 +32,7 @@ export default function HelpModal({ isOpen, onClose, onReplayIntro, deviceMode =
             <ul className={`${section} mt-2 list-disc space-y-2 pl-5`}>
               <li>Mobile: use the bar at the bottom of the screen.</li>
               <li>
-                Computer: push <kbd>1</kbd> to <kbd>5</kbd> to change sections. Push <kbd>Esc</kbd> to close a window. Push <kbd>Cmd/Ctrl+Shift+O</kbd> to open the organizer window.
+                Computer: push <kbd>1</kbd> to <kbd>5</kbd> to change sections. Push <kbd>Esc</kbd> to close a window.
               </li>
               <li>TV: use the arrow keys on the remote control to move between controls.</li>
             </ul>

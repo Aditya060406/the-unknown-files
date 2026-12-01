@@ -4,8 +4,6 @@ import tailwindcss from '@tailwindcss/vite';
 import {
   buildProgressionSnapshot,
   evaluateFindings,
-  getOrganizerPasskey,
-  loadAnswerKey,
   signProgressionState,
   verifyProgressionToken,
 } from './server/evaluator.js';
@@ -141,22 +139,6 @@ function createApiMiddleware() {
           res.setHeader('Set-Cookie', buildOrganizerCookieHeader('', 0));
           return sendJson(res, 200, { authorized: true, sessionToken: token });
         }
-      }
-
-      if (req.method === 'POST' && urlPath === '/api/organizer/unlock') {
-        const body = await readJsonBody(req);
-        const sessionOk = isOrganizerRequestAuthorized(req);
-        const passOk = String(body.passkey || '').trim() === getOrganizerPasskey();
-        if (!sessionOk && !passOk) {
-          return sendJson(res, 401, {
-            authorized: false,
-            error: 'The passkey is not correct.',
-          });
-        }
-        return sendJson(res, 200, {
-          authorized: true,
-          answerKey: loadAnswerKey(),
-        });
       }
 
       if (req.method === 'GET' && urlPath === '/api/organizer/analytics') {
