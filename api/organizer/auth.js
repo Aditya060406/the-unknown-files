@@ -31,7 +31,8 @@ export default async function handler(req, res) {
       });
     }
     const token = createOrganizerSessionToken();
-    res.setHeader('Set-Cookie', buildOrganizerCookieHeader(token));
+    // Clear any legacy persistent cookie so refreshing always prompts for the passkey
+    res.setHeader('Set-Cookie', buildOrganizerCookieHeader('', 0));
     return res.status(200).json({ authorized: true, sessionToken: token });
   } catch (err) {
     return res.status(400).json({ error: err?.message || 'Bad request' });

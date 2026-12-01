@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
+  ArrowUpDown,
+  Award,
   BarChart3,
   CheckCircle2,
   Clock,
@@ -17,6 +19,7 @@ import {
   Users,
 } from 'lucide-react';
 import { EVIDENCE_ITEMS } from '../data/caseData';
+import CornerLogos from './CornerLogos';
 
 const STATUS_BADGE = {
   Registered: 'border-line-strong bg-sunken text-ink-2',
@@ -66,8 +69,7 @@ function formatDuration(seconds) {
 }
 
 export default function OrganizerAnalyticsDashboard() {
-  const [authChecked, setAuthChecked] = useState(false);
-  const [authorized, setAuthorized] = useState(false);
+  const [orgToken, setOrgToken] = useState('');
   const [passkey, setPasskey] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -80,15 +82,19 @@ export default function OrganizerAnalyticsDashboard() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [sortMode, setSortMode] = useState('winners'); // 'winners' | 'submission_asc' | 'duration_asc'
   const [deletingId, setDeletingId] = useState(null);
 
+  const authorized = Boolean(orgToken);
+
   const fetchAnalytics = useCallback(async () => {
+    if (!orgToken) return null;
     const res = await fetch('/api/organizer/analytics', {
-      credentials: 'include',
+      headers: { Authorization: `Bearer ${orgToken}` },
       cache: 'no-store',
     });
     if (res.status === 401) {
-      setAuthorized(false);
+      setOrgToken('');
       return null;
     }
     if (res.ok) {
@@ -97,42 +103,27 @@ export default function OrganizerAnalyticsDashboard() {
       return data;
     }
     return null;
-  }, []);
+  }, [orgToken]);
 
   const fetchAnswerKey = useCallback(async () => {
+    if (!orgToken) return;
     const res = await fetch('/api/organizer/unlock', {
       method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${orgToken}`,
+      },
       body: JSON.stringify({}),
     });
     if (res.ok) {
       const data = await res.json();
       if (data.authorized) setAnswerKey(data.answerKey);
     }
-  }, []);
+  }, [orgToken]);
 
+  // Real-time SSE stream + automatic polling fallback when authorized (always asks for passkey on load/refresh)
   useEffect(() => {
-    let active = true;
-    fetch('/api/organizer/auth', { credentials: 'include', cache: 'no-store' })
-      .then((res) => {
-        if (!active) return;
-        setAuthorized(res.ok);
-        setAuthChecked(true);
-      })
-      .catch(() => {
-        if (!active) return;
-        setAuthorized(false);
-        setAuthChecked(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Real-time SSE stream + automatic polling fallback when authorized
-  useEffect(() => {
-    if (!authorized) return;
+    if (!orgToken) return;
 
     fetchAnalytics();
     fetchAnswerKey();
@@ -141,7 +132,7 @@ export default function OrganizerAnalyticsDashboard() {
     let pollTimer = null;
 
     if (typeof EventSource !== 'undefined') {
-      es = new EventSource('/api/organizer/stream', { withCredentials: true });
+      es = new EventSource(`/api/organizer/stream?token=${encodeURIComponent(orgToken)}`);
       es.addEventListener('analytics', (ev) => {
         try {
           const parsed = JSON.parse(ev.data);
@@ -166,7 +157,7 @@ export default function OrganizerAnalyticsDashboard() {
       if (es) es.close();
       if (pollTimer) clearInterval(pollTimer);
     };
-  }, [authorized, fetchAnalytics, fetchAnswerKey]);
+  }, [orgToken, fetchAnalytics, fetchAnswerKey]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -175,16 +166,15 @@ export default function OrganizerAnalyticsDashboard() {
     try {
       const res = await fetch('/api/organizer/auth', {
         method: 'POST',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ passkey }),
       });
       const data = await res.json();
-      if (!res.ok || !data.authorized) {
+      if (!res.ok || !data.authorized || !data.sessionToken) {
         setAuthError(data.error || 'Invalid organizer passkey.');
       } else {
         setPasskey('');
-        setAuthorized(true);
+        setOrgToken(data.sessionToken);
       }
     } catch {
       setAuthError('Unable to reach authentication server.');
@@ -196,20 +186,22 @@ export default function OrganizerAnalyticsDashboard() {
   const handleLogout = async () => {
     await fetch('/api/organizer/auth', {
       method: 'DELETE',
-      credentials: 'include',
     }).catch(() => {});
-    setAuthorized(false);
+    setOrgToken('');
+    setPasskey('');
     setSnapshot(null);
     setAnswerKey(null);
   };
 
   const handleExportCsv = (type, teamId = '') => {
-    const params = new URLSearchParams({ type });
+    if (!orgToken) return;
+    const params = new URLSearchParams({ type, token: orgToken });
     if (teamId) params.set('teamId', teamId);
     window.open(`/api/organizer/export?${params.toString()}`, '_blank');
   };
 
   const handleDeleteTeam = async (teamId) => {
+    if (!orgToken) return;
     if (!window.confirm(`Remove team record ${teamId} from the live event database?`)) {
       return;
     }
@@ -217,7 +209,7 @@ export default function OrganizerAnalyticsDashboard() {
     try {
       const res = await fetch(`/api/organizer/team?teamId=${encodeURIComponent(teamId)}`, {
         method: 'DELETE',
-        credentials: 'include',
+        headers: { Authorization: `Bearer ${orgToken}` },
       });
       if (res.ok) {
         if (selectedTeamId === teamId) setSelectedTeamId(null);
@@ -231,14 +223,44 @@ export default function OrganizerAnalyticsDashboard() {
   const filteredLeaderboard = useMemo(() => {
     if (!snapshot?.leaderboard) return [];
     const q = searchQuery.trim().toLowerCase();
-    return snapshot.leaderboard.filter((row) => {
+    const list = snapshot.leaderboard.filter((row) => {
       if (statusFilter !== 'All' && row.status !== statusFilter) return false;
       if (!q) return true;
-      return `${row.teamName} ${row.teamId} ${row.members || ''}`
+      return `${row.teamName} ${row.teamId} ${row.leaderName || ''} ${row.members || ''}`
         .toLowerCase()
         .includes(q);
     });
-  }, [snapshot, searchQuery, statusFilter]);
+
+    if (sortMode === 'submission_asc') {
+      return [...list]
+        .sort((a, b) => {
+          if (a.submittedAt && b.submittedAt) {
+            const diff = new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime();
+            if (diff !== 0) return diff;
+          }
+          if (a.submittedAt) return -1;
+          if (b.submittedAt) return 1;
+          return new Date(a.registeredAt).getTime() - new Date(b.registeredAt).getTime();
+        })
+        .map((row, idx) => ({ ...row, displayRank: idx + 1 }));
+    }
+
+    if (sortMode === 'duration_asc') {
+      return [...list]
+        .sort((a, b) => {
+          const aHas = typeof a.durationSeconds === 'number';
+          const bHas = typeof b.durationSeconds === 'number';
+          if (aHas !== bHas) return aHas ? -1 : 1;
+          if (aHas && bHas && a.durationSeconds !== b.durationSeconds) {
+            return a.durationSeconds - b.durationSeconds;
+          }
+          return b.score - a.score;
+        })
+        .map((row, idx) => ({ ...row, displayRank: idx + 1 }));
+    }
+
+    return list.map((row) => ({ ...row, displayRank: row.rank }));
+  }, [snapshot, searchQuery, statusFilter, sortMode]);
 
   const selectedTeam = useMemo(() => {
     if (!snapshot?.teams) return null;
@@ -271,14 +293,6 @@ export default function OrganizerAnalyticsDashboard() {
       };
     });
   }, [snapshot]);
-
-  if (!authChecked) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas text-ink">
-        <p className="font-mono text-sm text-ink-3">Verifying organizer session...</p>
-      </div>
-    );
-  }
 
   if (!authorized) {
     return (
@@ -384,6 +398,7 @@ export default function OrganizerAnalyticsDashboard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <CornerLogos />
             <button type="button" onClick={fetchAnalytics} className="btn">
               <RefreshCw />
               <span className="hidden sm:inline">Sync Now</span>
@@ -394,7 +409,7 @@ export default function OrganizerAnalyticsDashboard() {
             </button>
             <button type="button" onClick={handleLogout} className="btn">
               <LogOut />
-              <span className="hidden sm:inline">Sign Out</span>
+              <span className="hidden sm:inline">Lock / Sign Out</span>
             </button>
           </div>
         </div>
@@ -445,10 +460,20 @@ export default function OrganizerAnalyticsDashboard() {
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Filter team or ID..."
+                    placeholder="Filter team or member..."
                     className="input !w-48 !pl-8 !py-1.5 text-xs"
                   />
                 </div>
+                <select
+                  value={sortMode}
+                  onChange={(e) => setSortMode(e.target.value)}
+                  aria-label="Sort leaderboard"
+                  className="input !w-auto !py-1.5 text-xs"
+                >
+                  <option value="winners">Sort: Winners (Badges ↓ · Time ↑)</option>
+                  <option value="submission_asc">Sort: Submission Time ↑ (Asc)</option>
+                  <option value="duration_asc">Sort: Fastest Duration ↑</option>
+                </select>
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
@@ -469,84 +494,104 @@ export default function OrganizerAnalyticsDashboard() {
                 <thead>
                   <tr>
                     <th>Rank</th>
-                    <th>Team</th>
+                    <th>Team &amp; Roster</th>
                     <th>Status</th>
-                    <th>Inspected</th>
-                    <th>Findings</th>
-                    <th>Score</th>
-                    <th>Completion Time</th>
-                    <th>Final Submission</th>
+                    <th>Badges Achieved</th>
+                    <th>Score &amp; XP</th>
+                    <th>Submission Time (Asc)</th>
+                    <th>Duration</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredLeaderboard.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-10 text-center text-sm text-ink-3">
+                      <td colSpan={8} className="py-10 text-center text-sm text-ink-3">
                         No teams registered yet. Teams appear automatically as participants join on the main website.
                       </td>
                     </tr>
                   ) : (
-                    filteredLeaderboard.map((row) => (
-                      <tr
-                        key={row.teamId}
-                        onClick={() => {
-                          setSelectedTeamId(row.teamId);
-                          setActiveView('team');
-                        }}
-                        className="cursor-pointer"
-                      >
-                        <td className="font-mono font-bold text-accent">#{row.rank}</td>
-                        <td>
-                          <div className="font-semibold text-ink">{row.teamName}</div>
-                          <div className="font-mono text-xs text-ink-3">
-                            {row.teamId}
-                            {row.members ? ` · ${row.members}` : ''}
-                          </div>
-                        </td>
-                        <td>
-                          <span
-                            className={`inline-block rounded border px-2 py-0.5 font-mono text-[11px] uppercase ${
-                              STATUS_BADGE[row.status] || STATUS_BADGE.Registered
-                            }`}
-                          >
-                            {row.status}
-                          </span>
-                        </td>
-                        <td className="font-mono text-xs">{row.inspectedCount} / 7</td>
-                        <td className="font-mono text-xs">{row.submittedFindingsCount} / 7</td>
-                        <td className="font-mono font-bold text-ink">
-                          {row.score} <span className="text-xs font-normal text-ink-3">/ 105</span>
-                        </td>
-                        <td className="font-mono text-xs">{formatDuration(row.durationSeconds)}</td>
-                        <td className="font-mono text-xs text-ink-2">
-                          {formatDateTime(row.submittedAt)}
-                        </td>
-                        <td onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedTeamId(row.teamId);
-                                setActiveView('team');
-                              }}
-                              className="btn !min-h-8 !px-2.5 !py-1 text-xs"
+                    filteredLeaderboard.map((row) => {
+                      const badgeIds = row.badgesAchieved?.ids || [];
+                      return (
+                        <tr
+                          key={row.teamId}
+                          onClick={() => {
+                            setSelectedTeamId(row.teamId);
+                            setActiveView('team');
+                          }}
+                          className="cursor-pointer"
+                        >
+                          <td className="font-mono font-bold text-accent">#{row.displayRank}</td>
+                          <td>
+                            <div className="font-semibold text-ink">{row.teamName}</div>
+                            <div className="font-mono text-xs text-ink-3">
+                              {row.teamId}
+                              {row.members ? ` · ${row.members}` : ''}
+                            </div>
+                          </td>
+                          <td>
+                            <span
+                              className={`inline-block rounded border px-2 py-0.5 font-mono text-[11px] uppercase ${
+                                STATUS_BADGE[row.status] || STATUS_BADGE.Registered
+                              }`}
                             >
-                              Inspect
-                            </button>
-                            <button
-                              type="button"
-                              disabled={deletingId === row.teamId}
-                              onClick={() => handleDeleteTeam(row.teamId)}
-                              aria-label={`Remove ${row.teamName}`}
-                              className="btn !min-h-8 !px-2 !py-1 text-danger"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
+                              {row.status}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="font-mono text-xs font-bold text-ink">
+                                {badgeIds.length}/7
+                              </span>
+                              {badgeIds.map((id) => (
+                                <span
+                                  key={id}
+                                  className="rounded border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent"
+                                >
+                                  {id}
+                                </span>
+                              ))}
+                              {row.badgesAchieved?.allSolved && (
+                                <span className="rounded border border-[#ef4444]/50 bg-[#2a0a0a] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#fca5a5]">
+                                  DOOMSDAY
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="font-mono font-bold text-ink">
+                            {row.score} <span className="text-xs font-normal text-ink-3">/ 105 · {row.xp} XP</span>
+                          </td>
+                          <td className="font-mono text-xs text-ink-2">
+                            {formatDateTime(row.submittedAt)}
+                          </td>
+                          <td className="font-mono text-xs">{formatDuration(row.durationSeconds)}</td>
+                          <td onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedTeamId(row.teamId);
+                                  setActiveView('team');
+                                }}
+                                className="btn !min-h-8 !px-2.5 !py-1 text-xs"
+                              >
+                                Inspect
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deletingId === row.teamId}
+                                onClick={() => handleDeleteTeam(row.teamId)}
+                                aria-label={`Remove ${row.teamName}`}
+                                className="btn !min-h-8 !px-2 !py-1 text-danger"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -630,6 +675,22 @@ export default function OrganizerAnalyticsDashboard() {
                         </dd>
                       </div>
                       <div>
+                        <dt>Badges Achieved</dt>
+                        <dd className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-xs font-semibold text-ink">
+                            {selectedTeam.badgesAchieved?.count || 0} / 7
+                          </span>
+                          {(selectedTeam.badgesAchieved?.titles || []).map((t) => (
+                            <span
+                              key={t}
+                              className="rounded border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent"
+                            >
+                              {t}
+                            </span>
+                          ))}
+                        </dd>
+                      </div>
+                      <div>
                         <dt>Registration Time</dt>
                         <dd className="font-mono text-xs">{formatDateTime(selectedTeam.registeredAt)}</dd>
                       </div>
@@ -666,9 +727,8 @@ export default function OrganizerAnalyticsDashboard() {
                           <tr>
                             <th>Evidence</th>
                             <th>Inspected</th>
-                            <th>Verdict</th>
+                            <th>Badge Status</th>
                             <th>Score</th>
-                            <th>Submitted Explanation</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -677,7 +737,7 @@ export default function OrganizerAnalyticsDashboard() {
                             const logEntry = selectedTeam.inspectionLog?.find(
                               (l) => l.evidenceId === item.id
                             );
-                            const finding = selectedTeam.findings?.[item.id];
+                            const badgeUnlocked = selectedTeam.solvedIds?.includes(item.id);
                             const itemScore = selectedTeam.itemScores?.[item.id];
                             return (
                               <tr key={item.id}>
@@ -694,14 +754,18 @@ export default function OrganizerAnalyticsDashboard() {
                                     <span className="text-ink-3">No</span>
                                   )}
                                 </td>
-                                <td className="font-mono text-xs capitalize">
-                                  {finding?.verdict || '—'}
+                                <td className="font-mono text-xs">
+                                  {badgeUnlocked ? (
+                                    <span className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/10 px-2 py-0.5 text-accent">
+                                      <Award className="h-3 w-3" />
+                                      <span>UNLOCKED</span>
+                                    </span>
+                                  ) : (
+                                    <span className="text-ink-3">Locked</span>
+                                  )}
                                 </td>
                                 <td className="font-mono font-bold">
                                   {itemScore ? `${itemScore.points} / 15` : '0 / 15'}
-                                </td>
-                                <td className="max-w-xs text-xs text-ink-2">
-                                  {finding?.explanation || 'Not submitted'}
                                 </td>
                               </tr>
                             );

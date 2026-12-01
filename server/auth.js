@@ -84,9 +84,14 @@ export function isOrganizerRequestAuthorized(req) {
     const token = authHeader.slice(7).trim();
     if (verifyOrganizerSessionToken(token)) return true;
   }
-  const cookies = parseCookies(req.headers?.cookie || '');
-  const cookieToken = cookies[ORG_COOKIE_NAME];
-  return verifyOrganizerSessionToken(cookieToken);
+  try {
+    const url = new URL(req.url || '/', 'http://localhost');
+    const queryToken = url.searchParams.get('token');
+    if (queryToken && verifyOrganizerSessionToken(queryToken)) return true;
+  } catch {
+    // Ignore malformed URL
+  }
+  return false;
 }
 
 export function buildOrganizerCookieHeader(token, maxAgeSeconds = 50400) {
@@ -102,11 +107,19 @@ export function buildOrganizerCookieHeader(token, maxAgeSeconds = 50400) {
   return parts.join('; ');
 }
 
-export function signTeamToken(teamId) {
-  const payload = Buffer.from(
-    JSON.stringify({ kind: TEAM_TOKEN_PREFIX, teamId, iat: Date.now() }),
-    'utf-8'
-  ).toString('base64url');
+export function signTeamToken(input) {
+  const payloadObj =
+    typeof input === 'string'
+      ? { kind: TEAM_TOKEN_PREFIX, teamId: input, memberName: '', role: 'leader', iat: Date.now() }
+      : {
+          kind: TEAM_TOKEN_PREFIX,
+          teamId: input.teamId,
+          memberName: String(input.memberName || '').trim(),
+          role: input.role === 'member' ? 'member' : 'leader',
+          iat: Date.now(),
+        };
+
+  const payload = Buffer.from(JSON.stringify(payloadObj), 'utf-8').toString('base64url');
   const sig = crypto
     .createHmac('sha256', getAuthSecret())
     .update(`team:${payload}`)
@@ -131,7 +144,11 @@ export function verifyTeamToken(token) {
     if (parsed?.kind !== TEAM_TOKEN_PREFIX || typeof parsed.teamId !== 'string') {
       return null;
     }
-    return parsed.teamId;
+    return {
+      teamId: parsed.teamId,
+      memberName: String(parsed.memberName || '').trim(),
+      role: parsed.role === 'member' ? 'member' : 'leader',
+    };
   } catch {
     return null;
   }

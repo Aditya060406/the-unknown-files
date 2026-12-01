@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Activity,
@@ -8,7 +8,9 @@ import {
   Globe,
   HelpCircle,
   KeyRound,
+  LogOut,
   RotateCcw,
+  Trash2,
   Users,
   Volume2,
   VolumeX,
@@ -24,6 +26,7 @@ import HelpModal from './components/HelpModal';
 import RewardOverlay from './components/RewardOverlay';
 import SidebarBadgesWidget from './components/SidebarBadgesWidget';
 import TeamRegistrationModal from './components/TeamRegistrationModal';
+import CornerLogos from './components/CornerLogos';
 import { CASE_META, EVIDENCE_ITEMS } from './data/caseData';
 import { DEFAULT_PROGRESSION } from './data/achievements';
 import { soundEngine } from './utils/soundEngine';
@@ -71,8 +74,34 @@ export default function App() {
     }
   });
   const [progression, setProgression] = useState(DEFAULT_PROGRESSION);
+  const progressionRef = useRef(DEFAULT_PROGRESSION);
+  useEffect(() => {
+    progressionRef.current = progression;
+  }, [progression]);
+
   const [rewardToast, setRewardToast] = useState(null);
   const [doomsdayModalOpen, setDoomsdayModalOpen] = useState(false);
+
+  const clearParticipantLocalState = useCallback(() => {
+    setTeamSession(null);
+    setFindings({});
+    setInspectedIds([]);
+    setProgressToken('');
+    setProgression(DEFAULT_PROGRESSION);
+    progressionRef.current = DEFAULT_PROGRESSION;
+    setEvaluationResult(null);
+    setRewardToast(null);
+    setDoomsdayModalOpen(false);
+    setTabHistory(['overview']);
+    try {
+      localStorage.removeItem(TEAM_SESSION_KEY);
+      localStorage.removeItem(FINDINGS_KEY);
+      localStorage.removeItem(INSPECTED_KEY);
+      localStorage.removeItem(TOKEN_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   const [preselectedEvidenceId, setPreselectedEvidenceId] = useState(null);
   const [reportTargetId, setReportTargetId] = useState(null);
@@ -142,19 +171,18 @@ export default function App() {
           }),
         });
         if (res.status === 401 || res.status === 404) {
-          setTeamSession(null);
-          try {
-            localStorage.removeItem(TEAM_SESSION_KEY);
-          } catch {
-            // Ignore storage errors
-          }
+          clearParticipantLocalState();
           return null;
         }
         const data = await res.json().catch(() => null);
         if (res.ok && data?.team) {
           setTeamSession((prev) => {
             if (!prev) return prev;
-            const nextSession = { ...prev, team: data.team };
+            const nextSession = {
+              ...prev,
+              team: data.team,
+              member: data.member || prev.member,
+            };
             try {
               localStorage.setItem(TEAM_SESSION_KEY, JSON.stringify(nextSession));
             } catch {
@@ -162,29 +190,208 @@ export default function App() {
             }
             return nextSession;
           });
+          if (Array.isArray(data.team.inspectedIds)) {
+            setInspectedIds((prev) => {
+              const merged = Array.from(new Set([...prev, ...data.team.inspectedIds])).sort();
+              if (merged.length === prev.length) return prev;
+              try {
+                localStorage.setItem(INSPECTED_KEY, JSON.stringify(merged));
+              } catch {
+                // Ignore storage errors
+              }
+              return merged;
+            });
+          }
         }
         return res.ok ? data : null;
       } catch {
         return null;
       }
     },
-    [teamSession?.teamToken, progressToken]
+    [teamSession?.teamToken, progressToken, clearParticipantLocalState]
   );
 
-  const handleRegisteredTeam = useCallback((session) => {
-    setTeamSession(session);
-    try {
-      localStorage.setItem(TEAM_SESSION_KEY, JSON.stringify(session));
-    } catch {
-      // Ignore storage errors
+  const applyServerProgression = useCallback((data) => {
+    if (!data?.progression) return;
+    const prevSolved = new Set(progressionRef.current?.solvedIds || []);
+    const nextSolved = Array.isArray(data.progression.solvedIds)
+      ? data.progression.solvedIds
+      : [];
+
+    setProgression(data.progression);
+    progressionRef.current = data.progression;
+
+    if (data.progressToken) {
+      setProgressToken(data.progressToken);
+      try {
+        localStorage.setItem(TOKEN_KEY, data.progressToken);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    let newly = Array.isArray(data.newlyUnlocked) ? data.newlyUnlocked : [];
+    if (newly.length === 0) {
+      const diffIds = nextSolved.filter((id) => !prevSolved.has(id));
+      if (diffIds.length > 0 && Array.isArray(data.progression.achievements)) {
+        newly = data.progression.achievements.filter((a) => diffIds.includes(a.id));
+      }
+    }
+
+    if (newly.length > 0) {
+      const latest = newly[newly.length - 1];
+      const xpGained = newly.length * 100;
+      const pct = Math.min(
+        100,
+        Math.round((data.progression.xp / data.progression.maxXp) * 100)
+      );
+
+      if (data.progression.allSolved) {
+        soundEngine.playDoomsdayActivation();
+        setDoomsdayModalOpen(true);
+      } else {
+        soundEngine.playAchievement();
+        setRewardToast({
+          key: `${latest.id}-${Date.now()}`,
+          achievement: latest,
+          xpGained,
+          rankTitle: data.progression.rank,
+          level: data.progression.level,
+          pct,
+        });
+      }
     }
   }, []);
+
+  const handleRegisteredTeam = useCallback(
+    (session) => {
+      const nextSession = {
+        team: session.team,
+        member: session.member,
+        teamToken: session.teamToken,
+      };
+      setTeamSession(nextSession);
+      try {
+        localStorage.setItem(TEAM_SESSION_KEY, JSON.stringify(nextSession));
+      } catch {
+        // Ignore storage errors
+      }
+      if (Array.isArray(session.team?.inspectedIds)) {
+        setInspectedIds(session.team.inspectedIds);
+        try {
+          localStorage.setItem(INSPECTED_KEY, JSON.stringify(session.team.inspectedIds));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      if (session.progression) {
+        setProgression(session.progression);
+        progressionRef.current = session.progression;
+      }
+      if (session.progressToken) {
+        setProgressToken(session.progressToken);
+        try {
+          localStorage.setItem(TOKEN_KEY, session.progressToken);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    },
+    []
+  );
+
+  const handleLogout = useCallback(() => {
+    clearParticipantLocalState();
+  }, [clearParticipantLocalState]);
+
+  const handleRemoveTeam = useCallback(async () => {
+    const label = teamSession?.team?.teamName || 'your team';
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`Remove "${label}" and all members from the event list?`)
+    ) {
+      return;
+    }
+    if (teamSession?.teamToken) {
+      await fetch('/api/teams/remove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ teamToken: teamSession.teamToken }),
+      }).catch(() => {});
+    }
+    clearParticipantLocalState();
+  }, [teamSession?.team?.teamName, teamSession?.teamToken, clearParticipantLocalState]);
 
   useEffect(() => {
     if (!introDone || !teamSession?.teamToken) return;
     syncTeamEvent({ eventType: 'start' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [introDone, teamSession?.teamToken]);
+
+  // Shared team progression sync: keeps Leader & all Members updated on badges, XP, and level
+  useEffect(() => {
+    if (!teamSession?.teamToken) return;
+    let active = true;
+
+    const pullTeamState = async () => {
+      try {
+        const res = await fetch(
+          `/api/teams/state?teamToken=${encodeURIComponent(teamSession.teamToken)}`,
+          { cache: 'no-store' }
+        );
+        if (!active) return;
+        if (res.status === 401 || res.status === 404) {
+          clearParticipantLocalState();
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        if (!active || !res.ok || !data?.ok) return;
+        if (data.team) {
+          setTeamSession((prev) => {
+            if (!prev) return prev;
+            const nextSession = {
+              ...prev,
+              team: data.team,
+              member: data.member || prev.member,
+            };
+            try {
+              localStorage.setItem(TEAM_SESSION_KEY, JSON.stringify(nextSession));
+            } catch {
+              // Ignore storage errors
+            }
+            return nextSession;
+          });
+          if (Array.isArray(data.team.inspectedIds)) {
+            setInspectedIds((prev) => {
+              const merged = Array.from(new Set([...prev, ...data.team.inspectedIds])).sort();
+              if (merged.length === prev.length) return prev;
+              try {
+                localStorage.setItem(INSPECTED_KEY, JSON.stringify(merged));
+              } catch {
+                // Ignore storage errors
+              }
+              return merged;
+            });
+          }
+        }
+        if (data.progression) {
+          applyServerProgression({
+            progression: data.progression,
+            progressToken: data.progressToken,
+          });
+        }
+      } catch {
+        // Ignore transient offline errors
+      }
+    };
+
+    pullTeamState();
+    const timer = setInterval(pullTeamState, 3500);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [teamSession?.teamToken, applyServerProgression, clearParticipantLocalState]);
 
   const handleInspectEvidence = useCallback(
     (id) => {
@@ -229,43 +436,7 @@ export default function App() {
     };
   }, []);
 
-  const applyServerProgression = useCallback((data) => {
-    if (!data?.progression) return;
-    setProgression(data.progression);
-    if (data.progressToken) {
-      setProgressToken(data.progressToken);
-      try {
-        localStorage.setItem(TOKEN_KEY, data.progressToken);
-      } catch {
-        // Ignore storage errors
-      }
-    }
-
-    const newly = Array.isArray(data.newlyUnlocked) ? data.newlyUnlocked : [];
-    if (newly.length > 0) {
-      const latest = newly[newly.length - 1];
-      const xpGained = newly.length * 100;
-      const pct = Math.min(
-        100,
-        Math.round((data.progression.xp / data.progression.maxXp) * 100)
-      );
-
-      if (data.progression.allSolved) {
-        soundEngine.playDoomsdayActivation();
-        setDoomsdayModalOpen(true);
-      } else {
-        soundEngine.playAchievement();
-        setRewardToast({
-          key: `${latest.id}-${Date.now()}`,
-          achievement: latest,
-          xpGained,
-          rankTitle: data.progression.rank,
-          level: data.progression.level,
-          pct,
-        });
-      }
-    }
-  }, []);
+  // Note: applyServerProgression was moved above handleRegisteredTeam; remove duplicate block here
 
   const handleNavigate = useCallback(
     (tabId, evidenceId = null) => {
@@ -486,10 +657,21 @@ export default function App() {
     { label: 'Guide', icon: HelpCircle, run: () => setHelpOpen(true) },
     { label: 'Replay intro', icon: RotateCcw, run: () => setIntroDone(false) },
     { label: 'Organizer', icon: KeyRound, run: () => setOrganizerOpen(true) },
+    ...(teamSession?.teamToken
+      ? [
+          { label: 'Log out', icon: LogOut, run: handleLogout },
+          {
+            label: 'Remove team',
+            icon: Trash2,
+            danger: true,
+            run: handleRemoveTeam,
+          },
+        ]
+      : []),
   ];
 
   const toolButtons = (compact) =>
-    tools.map(({ label, icon: Icon, run }) => (
+    tools.map(({ label, icon: Icon, danger, run }) => (
       <button
         key={label}
         type="button"
@@ -499,12 +681,17 @@ export default function App() {
         }}
         aria-label={label}
         title={label}
-        className={compact ? 'btn btn-quiet' : 'nav-row'}
+        className={`${compact ? 'btn btn-quiet' : 'nav-row'} ${danger ? '!text-danger' : ''}`}
       >
         <Icon />
         {!compact && <span>{label}</span>}
       </button>
     ));
+
+  const memberDisplayName =
+    teamSession?.member?.name || teamSession?.team?.leaderName || teamSession?.team?.teamName;
+  const memberRoleLabel =
+    teamSession?.member?.role === 'member' ? 'MEMBER' : 'LEADER';
 
   const brand = (
     <div>
@@ -513,9 +700,19 @@ export default function App() {
         Case {CASE_META.caseId} · LVL {progression.level} ({progression.xp} XP)
       </p>
       {teamSession?.team && (
-        <p className="mt-1 truncate font-mono text-[11px] text-ok">
-          {teamSession.team.teamName} · {teamSession.team.teamId}
-        </p>
+        <div className="mt-1.5 space-y-0.5 font-mono text-[11px]">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate font-semibold text-ok">
+              {memberDisplayName}
+            </span>
+            <span className="shrink-0 rounded border border-accent/45 bg-accent/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-accent">
+              {memberRoleLabel}
+            </span>
+          </div>
+          <p className="truncate text-ink-3">
+            {teamSession.team.teamName} · {teamSession.team.teamId}
+          </p>
+        </div>
       )}
     </div>
   );
@@ -595,10 +792,13 @@ export default function App() {
                   {activeTab !== 'overview' ? `Back to ${previousTabLabel}` : 'Back to intro'}
                 </span>
               </button>
-              <p className="text-[13px] text-ink-3">
-                {CASE_META.caseId} / {activeLabel}
-                {evaluationResult ? ' · Report sent' : ''}
-              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-[13px] text-ink-3">
+                  {CASE_META.caseId} / {activeLabel}
+                  {evaluationResult ? ' · Report sent' : ''}
+                </p>
+                <CornerLogos />
+              </div>
             </div>
 
             <AnimatePresence mode="wait">
@@ -693,7 +893,11 @@ export default function App() {
 
       <OrganizerModal
         isOpen={organizerOpen}
-        onClose={() => setOrganizerOpen(false)}
+        onClose={() => {
+          setOrganizerOpen(false);
+          setOrganizerAnswerKey(null);
+          setOrganizerRevealMode(false);
+        }}
         answerKey={organizerAnswerKey}
         onUnlockSuccess={(key) => setOrganizerAnswerKey(key)}
         revealMode={organizerRevealMode}

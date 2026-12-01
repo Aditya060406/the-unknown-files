@@ -18,7 +18,9 @@ import {
 import {
   buildCsvExport,
   buildOrganizerAnalyticsSnapshot,
+  getParticipantTeamState,
   registerParticipantTeam,
+  removeParticipantTeam,
   removeTeamRecord,
   syncParticipantTeamEvent,
 } from './server/analyticsService.js';
@@ -77,10 +79,32 @@ function createApiMiddleware() {
       if (req.method === 'POST' && urlPath === '/api/teams/register') {
         const body = await readJsonBody(req);
         const result = await registerParticipantTeam({
+          mode: body.mode,
           teamName: body.teamName,
+          memberName: body.memberName,
           members: body.members,
+          teamCode: body.teamCode,
         });
         return sendJson(res, 201, result);
+      }
+
+      if ((req.method === 'GET' || req.method === 'POST') && urlPath === '/api/teams/state') {
+        const url = new URL(rawUrl, 'http://localhost');
+        const body = req.method === 'POST' ? await readJsonBody(req) : {};
+        const teamToken =
+          req.headers?.['x-team-token'] ||
+          url.searchParams.get('teamToken') ||
+          body.teamToken ||
+          '';
+        const result = await getParticipantTeamState(teamToken);
+        return sendJson(res, 200, result);
+      }
+
+      if ((req.method === 'POST' || req.method === 'DELETE') && urlPath === '/api/teams/remove') {
+        const body = await readJsonBody(req);
+        const teamToken = req.headers?.['x-team-token'] || body.teamToken || '';
+        const result = await removeParticipantTeam(teamToken);
+        return sendJson(res, 200, result);
       }
 
       if (req.method === 'POST' && urlPath === '/api/teams/event') {
@@ -113,7 +137,7 @@ function createApiMiddleware() {
             });
           }
           const token = createOrganizerSessionToken();
-          res.setHeader('Set-Cookie', buildOrganizerCookieHeader(token));
+          res.setHeader('Set-Cookie', buildOrganizerCookieHeader('', 0));
           return sendJson(res, 200, { authorized: true, sessionToken: token });
         }
       }

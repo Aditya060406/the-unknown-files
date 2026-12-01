@@ -26,7 +26,9 @@ async function ensureSchema(sql) {
         CREATE TABLE IF NOT EXISTS uf047_teams (
           team_id TEXT PRIMARY KEY,
           team_name TEXT NOT NULL,
+          leader_name TEXT NOT NULL DEFAULT '',
           members TEXT NOT NULL DEFAULT '',
+          member_roster JSONB NOT NULL DEFAULT '[]'::jsonb,
           status TEXT NOT NULL DEFAULT 'Registered',
           registered_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           started_at TIMESTAMPTZ,
@@ -44,6 +46,8 @@ async function ensureSchema(sql) {
           xp INTEGER NOT NULL DEFAULT 0
         )
       `;
+      await sql`ALTER TABLE uf047_teams ADD COLUMN IF NOT EXISTS leader_name TEXT NOT NULL DEFAULT ''`;
+      await sql`ALTER TABLE uf047_teams ADD COLUMN IF NOT EXISTS member_roster JSONB NOT NULL DEFAULT '[]'::jsonb`;
     })().catch((err) => {
       schemaReadyPromise = null;
       throw err;
@@ -78,7 +82,9 @@ function normalizeRow(row) {
   return {
     teamId: row.team_id,
     teamName: row.team_name,
+    leaderName: row.leader_name || '',
     members: row.members || '',
+    memberRoster: Array.isArray(row.member_roster) ? row.member_roster : [],
     status: row.status || 'Registered',
     registeredAt: toIso(row.registered_at),
     startedAt: toIso(row.started_at),
@@ -90,7 +96,7 @@ function normalizeRow(row) {
         : Number(row.duration_seconds),
     inspectedIds: Array.isArray(row.inspected_ids) ? row.inspected_ids : [],
     inspectionLog: Array.isArray(row.inspection_log) ? row.inspection_log : [],
-    findings: row.findings && typeof row.findings === 'object' ? row.findings : {},
+    findings: {},
     itemScores: row.item_scores && typeof row.item_scores === 'object' ? row.item_scores : {},
     totalScore: Number(row.total_score || 0),
     correctCount: Number(row.correct_count || 0),
@@ -100,12 +106,14 @@ function normalizeRow(row) {
   };
 }
 
-export async function createTeamRecord({ teamId, teamName, members }) {
+export async function createTeamRecord({ teamId, teamName, leaderName = '', members = '', memberRoster = [] }) {
   const now = new Date().toISOString();
   const record = {
     teamId,
     teamName,
+    leaderName,
     members: members || '',
+    memberRoster: Array.isArray(memberRoster) ? memberRoster : [],
     status: 'Registered',
     registeredAt: now,
     startedAt: null,
@@ -128,9 +136,16 @@ export async function createTeamRecord({ teamId, teamName, members }) {
     await ensureSchema(sql);
     const rows = await sql`
       INSERT INTO uf047_teams (
-        team_id, team_name, members, status, registered_at, last_activity_at
+        team_id, team_name, leader_name, members, member_roster, status, registered_at, last_activity_at
       ) VALUES (
-        ${record.teamId}, ${record.teamName}, ${record.members}, ${record.status}, ${now}, ${now}
+        ${record.teamId},
+        ${record.teamName},
+        ${record.leaderName},
+        ${record.members},
+        ${JSON.stringify(record.memberRoster)}::jsonb,
+        ${record.status},
+        ${now},
+        ${now}
       )
       RETURNING *
     `;
@@ -155,6 +170,57 @@ export async function getTeamById(teamId) {
   return store[teamId] || null;
 }
 
+export async function findTeamByCodeOrName(identifier) {
+  const clean = String(identifier || '').trim();
+  if (!clean) return null;
+  const upper = clean.toUpperCase();
+  const lower = clean.toLowerCase();
+
+  const sql = getSql();
+  if (sql) {
+    await ensureSchema(sql);
+    const byId = await sql`SELECT * FROM uf047_teams WHERE UPPER(team_id) = ${upper} LIMIT 1`;
+    if (byId[0]) return normalizeRow(byId[0]);
+
+    const byName = await sql`
+      SELECT * FROM uf047_teams
+      WHERE LOWER(team_name) = ${lower}
+      ORDER BY registered_at DESC
+    `;
+    if (byName.length > 1) {
+      const err = new Error('Multiple teams share that name. Enter the exact Team ID (e.g. UF047-XXXXX).');
+      err.statusCode = 409;
+      throw err;
+    }
+    return normalizeRow(byName[0]);
+  }
+
+  const all = Object.values(readLocalStore());
+  const idMatch = all.find((t) => String(t.teamId || '').toUpperCase() === upper);
+  if (idMatch) return idMatch;
+
+  const nameMatches = all.filter((t) => String(t.teamName || '').toLowerCase() === lower);
+  if (nameMatches.length > 1) {
+    const err = new Error('Multiple teams share that name. Enter the exact Team ID (e.g. UF047-XXXXX).');
+    err.statusCode = 409;
+    throw err;
+  }
+  return nameMatches[0] || null;
+}
+
+export async function getTeamByExactName(teamName) {
+  const lower = String(teamName || '').trim().toLowerCase();
+  if (!lower) return null;
+  const sql = getSql();
+  if (sql) {
+    await ensureSchema(sql);
+    const rows = await sql`SELECT * FROM uf047_teams WHERE LOWER(team_name) = ${lower} LIMIT 1`;
+    return normalizeRow(rows[0]);
+  }
+  const all = Object.values(readLocalStore());
+  return all.find((t) => String(t.teamName || '').toLowerCase() === lower) || null;
+}
+
 export async function saveTeamRecord(record) {
   const sql = getSql();
   if (sql) {
@@ -162,7 +228,9 @@ export async function saveTeamRecord(record) {
     const rows = await sql`
       UPDATE uf047_teams SET
         team_name = ${record.teamName},
+        leader_name = ${record.leaderName || ''},
         members = ${record.members || ''},
+        member_roster = ${JSON.stringify(record.memberRoster || [])}::jsonb,
         status = ${record.status},
         started_at = ${record.startedAt},
         last_activity_at = ${record.lastActivityAt},
@@ -170,7 +238,7 @@ export async function saveTeamRecord(record) {
         duration_seconds = ${record.durationSeconds},
         inspected_ids = ${JSON.stringify(record.inspectedIds)}::jsonb,
         inspection_log = ${JSON.stringify(record.inspectionLog)}::jsonb,
-        findings = ${JSON.stringify(record.findings)}::jsonb,
+        findings = '{}'::jsonb,
         item_scores = ${JSON.stringify(record.itemScores)}::jsonb,
         total_score = ${record.totalScore},
         correct_count = ${record.correctCount},
@@ -184,9 +252,9 @@ export async function saveTeamRecord(record) {
   }
 
   const store = readLocalStore();
-  store[record.teamId] = record;
+  store[record.teamId] = { ...record, findings: {} };
   writeLocalStore(store);
-  return record;
+  return store[record.teamId];
 }
 
 export async function listAllTeams() {

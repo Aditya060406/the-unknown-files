@@ -7,8 +7,11 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const result = await registerParticipantTeam({
+      mode: body.mode,
       teamName: body.teamName,
+      memberName: body.memberName,
       members: body.members,
+      teamCode: body.teamCode,
     });
     res.setHeader('Cache-Control', 'no-store');
     return res.status(201).json(result);
