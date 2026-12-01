@@ -69,7 +69,7 @@ export function loadAnswerKey() {
 }
 
 export function getOrganizerPasskey() {
-  return process.env.ORGANIZER_PASSKEY || 'UF047-DIV-ADMIN';
+  return String(process.env.ORGANIZER_PASSKEY || '060406').trim();
 }
 
 function getProgressionSecret() {
