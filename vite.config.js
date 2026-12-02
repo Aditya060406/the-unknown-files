@@ -268,6 +268,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), unknownFilesApiPlugin()],
     server: {
       watch: { ignored: [teamStore, `${teamStore}.tmp`] },
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/ROUND1_ANSWERS.md'] },
     },
   };
 });

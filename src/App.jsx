@@ -77,13 +77,17 @@ export default function App() {
   });
   const [progression, setProgression] = useState(DEFAULT_PROGRESSION);
   const progressionRef = useRef(DEFAULT_PROGRESSION);
+  const teamRevisionRef = useRef(-1);
+  const teamProgressSyncedRef = useRef(false);
   useEffect(() => {
     progressionRef.current = progression;
   }, [progression]);
 
   const [rewardToast, setRewardToast] = useState(null);
   const [doomsdayModalOpen, setDoomsdayModalOpen] = useState(false);
+  const [completionNotice, setCompletionNotice] = useState('');
   const completionShownRef = useRef(false);
+  const dismissRewardToast = useCallback(() => setRewardToast(null), []);
 
   const clearParticipantLocalState = useCallback(() => {
     setTeamSession(null);
@@ -93,8 +97,11 @@ export default function App() {
     setProgressToken('');
     setProgression(DEFAULT_PROGRESSION);
     progressionRef.current = DEFAULT_PROGRESSION;
+    teamRevisionRef.current = -1;
+    teamProgressSyncedRef.current = false;
     setRewardToast(null);
     setDoomsdayModalOpen(false);
+    setCompletionNotice('');
     completionShownRef.current = false;
     setReportEvidenceId('E-01');
     setTabHistory(['overview']);
@@ -168,66 +175,10 @@ export default function App() {
     [muted]
   );
 
-  const syncTeamEvent = useCallback(
-    async (payload) => {
-      if (!teamSession?.teamToken) return null;
-      try {
-        const res = await fetch('/api/teams/event', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            teamToken: teamSession.teamToken,
-            progressToken,
-            ...payload,
-          }),
-        });
-        if (res.status === 401 || res.status === 404) {
-          clearParticipantLocalState();
-          return null;
-        }
-        const data = await res.json().catch(() => null);
-        if (res.ok && data?.team) {
-          setTeamSession((prev) => {
-            if (!prev) return prev;
-            const nextSession = {
-              ...prev,
-              team: data.team,
-              member: data.member || prev.member,
-            };
-            try {
-              localStorage.setItem(TEAM_SESSION_KEY, JSON.stringify(nextSession));
-            } catch {
-              // Ignore storage errors
-            }
-            return nextSession;
-          });
-          if (Array.isArray(data.team.inspectedIds)) {
-            setInspectedIds((prev) => {
-              const merged = Array.from(new Set([...prev, ...data.team.inspectedIds])).sort();
-              if (merged.length === prev.length) return prev;
-              try {
-                localStorage.setItem(INSPECTED_KEY, JSON.stringify(merged));
-              } catch {
-                // Ignore storage errors
-              }
-              return merged;
-            });
-          }
-        }
-        return res.ok ? data : null;
-      } catch {
-        return null;
-      }
-    },
-    [teamSession?.teamToken, progressToken, clearParticipantLocalState]
-  );
-
-  const applyServerProgression = useCallback((data) => {
+  const applyServerProgression = useCallback((data, notify = true) => {
     if (!data?.progression) return;
-    const prevSolved = new Set(progressionRef.current?.solvedIds || []);
-    const nextSolved = Array.isArray(data.progression.solvedIds)
-      ? data.progression.solvedIds
-      : [];
+    const previousCount = progressionRef.current?.completedCount || 0;
+    const nextCount = data.progression.completedCount || 0;
 
     setProgression(data.progression);
     progressionRef.current = data.progression;
@@ -241,17 +192,22 @@ export default function App() {
       }
     }
 
-    let newly = Array.isArray(data.newlyUnlocked) ? data.newlyUnlocked : [];
-    if (newly.length === 0) {
-      const diffIds = nextSolved.filter((id) => !prevSolved.has(id));
-      if (diffIds.length > 0 && Array.isArray(data.progression.achievements)) {
-        newly = data.progression.achievements.filter((a) => diffIds.includes(a.id));
-      }
-    }
+    const newly = notify && Array.isArray(data.progression.achievements)
+      ? data.progression.achievements.filter((a) => a.tier > previousCount && a.tier <= nextCount)
+      : [];
+    const notices = data.team ? newly.map((achievement) => {
+      const finding = Object.values(data.team?.findings || {}).find(
+        (entry) => entry.badgeTier === achievement.tier
+      );
+      const name = finding?.verifiedBy || 'A team member';
+      const remaining = MAX_MYSTERIES - achievement.tier;
+      return `${name} unlocked a badge. ${remaining === 0 ? 'All findings verified!' : `${remaining} more to go.`}`;
+    }) : [];
 
     if (data.progression.allSolved) {
       if (!completionShownRef.current) {
         completionShownRef.current = true;
+        setCompletionNotice(notices.join(' '));
         soundEngine.playDoomsdayActivation();
         setDoomsdayModalOpen(true);
       }
@@ -274,9 +230,66 @@ export default function App() {
         rankTitle: data.progression.rank,
         level: data.progression.level,
         pct,
+        notices,
       });
     }
   }, []);
+
+  const applyTeamSnapshot = useCallback((data) => {
+    if (!data?.team) return false;
+    const revision = Number(data.team.revision || 0);
+    if (revision < teamRevisionRef.current) return false;
+    teamRevisionRef.current = revision;
+    setTeamSession((prev) => {
+      if (!prev) return prev;
+      const nextSession = { ...prev, team: data.team, member: data.member || prev.member };
+      try {
+        localStorage.setItem(TEAM_SESSION_KEY, JSON.stringify(nextSession));
+      } catch {
+        // Ignore storage errors
+      }
+      return nextSession;
+    });
+    if (Array.isArray(data.team.inspectedIds)) {
+      setInspectedIds((prev) => {
+        const merged = Array.from(new Set([...prev, ...data.team.inspectedIds])).sort();
+        if (merged.length === prev.length) return prev;
+        try {
+          localStorage.setItem(INSPECTED_KEY, JSON.stringify(merged));
+        } catch {
+          // Ignore storage errors
+        }
+        return merged;
+      });
+    }
+    const notify = teamProgressSyncedRef.current || Boolean(data.evaluation?.newlyUnlocked?.length);
+    teamProgressSyncedRef.current = true;
+    applyServerProgression(data, notify);
+    return true;
+  }, [applyServerProgression]);
+
+  const syncTeamEvent = useCallback(
+    async (payload) => {
+      if (!teamSession?.teamToken) return null;
+      try {
+        const res = await fetch('/api/teams/event', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ teamToken: teamSession.teamToken, progressToken, ...payload }),
+        });
+        if (res.status === 401 || res.status === 404) {
+          clearParticipantLocalState();
+          return null;
+        }
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.team) applyTeamSnapshot(data);
+        return res.ok ? data : null;
+      } catch {
+        return null;
+      }
+    },
+    [teamSession?.teamToken, progressToken, clearParticipantLocalState, applyTeamSnapshot]
+  );
 
   const handleRegisteredTeam = useCallback(
     (session) => {
@@ -299,7 +312,9 @@ export default function App() {
           // Ignore storage errors
         }
       }
-      if (session.progression) applyServerProgression(session);
+      teamRevisionRef.current = Number(session.team?.revision || 0);
+      teamProgressSyncedRef.current = true;
+      if (session.progression) applyServerProgression(session, false);
       if (session.progressToken) {
         setProgressToken(session.progressToken);
         try {
@@ -358,40 +373,7 @@ export default function App() {
         }
         const data = await res.json().catch(() => null);
         if (!active || !res.ok || !data?.ok) return;
-        if (data.team) {
-          setTeamSession((prev) => {
-            if (!prev) return prev;
-            const nextSession = {
-              ...prev,
-              team: data.team,
-              member: data.member || prev.member,
-            };
-            try {
-              localStorage.setItem(TEAM_SESSION_KEY, JSON.stringify(nextSession));
-            } catch {
-              // Ignore storage errors
-            }
-            return nextSession;
-          });
-          if (Array.isArray(data.team.inspectedIds)) {
-            setInspectedIds((prev) => {
-              const merged = Array.from(new Set([...prev, ...data.team.inspectedIds])).sort();
-              if (merged.length === prev.length) return prev;
-              try {
-                localStorage.setItem(INSPECTED_KEY, JSON.stringify(merged));
-              } catch {
-                // Ignore storage errors
-              }
-              return merged;
-            });
-          }
-        }
-        if (data.progression) {
-          applyServerProgression({
-            progression: data.progression,
-            progressToken: data.progressToken,
-          });
-        }
+        applyTeamSnapshot(data);
       } catch {
         // Ignore transient offline errors
       }
@@ -403,7 +385,7 @@ export default function App() {
       active = false;
       clearInterval(timer);
     };
-  }, [teamSession?.teamToken, applyServerProgression, clearParticipantLocalState]);
+  }, [teamSession?.teamToken, applyTeamSnapshot, clearParticipantLocalState]);
 
   const handleInspectEvidence = useCallback(
     (id) => {
@@ -463,6 +445,7 @@ export default function App() {
 
   const handleSaveFinding = useCallback(
     async (finding) => {
+      if (progressionRef.current.solvedIds?.includes(finding.evidenceId)) return null;
       const findingDraft = { ...finding };
       delete findingDraft.evaluation;
       const draftFindings = {
@@ -477,13 +460,14 @@ export default function App() {
       }
 
       let evaluation;
+      let teamData;
       if (teamSession?.teamToken) {
-        const data = await syncTeamEvent({
+        teamData = await syncTeamEvent({
           eventType: 'save_finding',
           findings: [findingDraft],
           progressToken,
         });
-        evaluation = data?.evaluation;
+        evaluation = teamData?.evaluation;
       } else {
         try {
           const res = await fetch('/api/score', {
@@ -502,41 +486,66 @@ export default function App() {
 
       if (!evaluation) return null;
       const result = evaluation.breakdown?.find((row) => row.evidenceId === finding.evidenceId);
-      const verifiedFinding = { ...findingDraft, evaluation: result };
-      const nextFindings = { ...draftFindings, [finding.evidenceId]: verifiedFinding };
+      const alreadyVerified = evaluation.progression?.solvedIds?.includes(finding.evidenceId);
+      const nextFindings = { ...draftFindings };
+      if (alreadyVerified && !result?.solved) {
+        if (findings[finding.evidenceId]?.evaluation?.solved) {
+          nextFindings[finding.evidenceId] = findings[finding.evidenceId];
+        } else {
+          delete nextFindings[finding.evidenceId];
+        }
+      } else {
+        nextFindings[finding.evidenceId] = {
+          ...findingDraft,
+          evaluation: result,
+          submissionId: teamData?.team?.findings?.[finding.evidenceId]?.submissionId,
+        };
+      }
+      if (alreadyVerified) {
+        setReportDrafts((prev) => {
+          const next = { ...prev };
+          delete next[finding.evidenceId];
+          return next;
+        });
+      }
       setFindings(nextFindings);
       try {
         localStorage.setItem(FINDINGS_KEY, JSON.stringify(nextFindings));
       } catch {
         // Ignore storage errors
       }
-      applyServerProgression(evaluation);
+      if (!teamSession?.teamToken) applyServerProgression(evaluation);
       return evaluation;
     },
     [findings, progressToken, applyServerProgression, teamSession?.teamToken, syncTeamEvent]
   );
 
   const handleDeleteFinding = useCallback(
-    (evidenceId) => {
+    async (evidenceId) => {
+      if (progressionRef.current.solvedIds?.includes(evidenceId)) return false;
+      const nextFindings = { ...findings };
+      delete nextFindings[evidenceId];
+      if (teamSession?.teamToken) {
+        const result = await syncTeamEvent({
+          eventType: 'delete_finding',
+          evidenceId,
+        });
+        if (!result) return false;
+      }
       setReportDrafts((prev) => {
         const next = { ...prev };
         delete next[evidenceId];
         return next;
       });
-      const nextFindings = { ...findings };
-      delete nextFindings[evidenceId];
       setFindings(nextFindings);
       try {
         localStorage.setItem(FINDINGS_KEY, JSON.stringify(nextFindings));
       } catch {
         // Ignore storage errors
       }
-      syncTeamEvent({
-        eventType: 'delete_finding',
-        findings: nextFindings,
-      });
+      return true;
     },
-    [findings, syncTeamEvent]
+    [findings, syncTeamEvent, teamSession?.teamToken]
   );
 
   // Global keyboard & TV remote D-pad navigation
@@ -615,11 +624,15 @@ export default function App() {
 
   const isMobileLayout = deviceMode === 'mobile';
   const activeLabel = TABS.find((t) => t.id === activeTab)?.label;
+  const visibleFindings = teamSession?.teamToken ? {
+    ...Object.fromEntries(Object.entries(findings).filter(([, entry]) => !entry.evaluation && !entry.submissionId)),
+    ...(teamSession.team?.findings || {}),
+  } : findings;
   const countFor = (id) =>
     id === 'evidence'
       ? `${inspectedIds.length}/${EVIDENCE_ITEMS.length}`
       : id === 'report'
-      ? `${Math.min(MAX_MYSTERIES, Object.keys(findings).length)}/${MAX_MYSTERIES}`
+      ? `${Math.min(MAX_MYSTERIES, Object.keys(visibleFindings).length)}/${MAX_MYSTERIES}`
       : null;
 
   const openTab = (id) => {
@@ -792,7 +805,7 @@ export default function App() {
               <CaseOverview
                 onNavigate={handleNavigate}
                 inspectedIds={inspectedIds}
-                findings={findings}
+                findings={visibleFindings}
                 submittedFinal={progression.allSolved}
                 progression={progression}
               />
@@ -801,7 +814,7 @@ export default function App() {
             {activeTab === 'evidence' && (
               <EvidenceRoom
                 inspectedIds={inspectedIds}
-                findings={findings}
+                findings={visibleFindings}
                 onInspect={handleInspectEvidence}
                 initialSelectedId={preselectedEvidenceId}
                 onClearInitialSelected={() => setPreselectedEvidenceId(null)}
@@ -818,10 +831,13 @@ export default function App() {
             {activeTab === 'report' && (
               <InvestigationReport
                 findings={findings}
+                teamFindings={teamSession?.teamToken ? teamSession.team?.findings || {} : null}
                 drafts={reportDrafts}
-                onChangeDraft={(id, draft) =>
-                  setReportDrafts((prev) => ({ ...prev, [id]: draft }))
-                }
+                onChangeDraft={(id, draft) => {
+                  if (!progressionRef.current.solvedIds?.includes(id)) {
+                    setReportDrafts((prev) => ({ ...prev, [id]: draft }));
+                  }
+                }}
                 onSaveFinding={handleSaveFinding}
                 onDeleteFinding={handleDeleteFinding}
                 evidenceId={reportEvidenceId}
@@ -869,20 +885,23 @@ export default function App() {
         deviceMode={deviceMode}
       />
 
-      <LeaderboardModal
-        isOpen={leaderboardOpen}
-        onClose={() => setLeaderboardOpen(false)}
-      />
-
       <RewardOverlay
         rewardToast={rewardToast}
-        onDismissToast={() => setRewardToast(null)}
+        onDismissToast={dismissRewardToast}
         doomsdayModalOpen={doomsdayModalOpen}
+        completionNotice={completionNotice}
         progression={progression}
       />
 
       {!teamSession?.teamToken && (
         <TeamRegistrationModal onRegistered={handleRegisteredTeam} />
+      )}
+
+      {leaderboardOpen && (
+        <LeaderboardModal
+          isOpen
+          onClose={() => setLeaderboardOpen(false)}
+        />
       )}
     </div>
   );

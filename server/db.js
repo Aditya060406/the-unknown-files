@@ -43,11 +43,13 @@ async function ensureSchema(sql) {
           correct_count INTEGER NOT NULL DEFAULT 0,
           incorrect_count INTEGER NOT NULL DEFAULT 0,
           solved_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
-          xp INTEGER NOT NULL DEFAULT 0
+          xp INTEGER NOT NULL DEFAULT 0,
+          revision INTEGER NOT NULL DEFAULT 0
         )
       `;
       await sql`ALTER TABLE uf047_teams ADD COLUMN IF NOT EXISTS leader_name TEXT NOT NULL DEFAULT ''`;
       await sql`ALTER TABLE uf047_teams ADD COLUMN IF NOT EXISTS member_roster JSONB NOT NULL DEFAULT '[]'::jsonb`;
+      await sql`ALTER TABLE uf047_teams ADD COLUMN IF NOT EXISTS revision INTEGER NOT NULL DEFAULT 0`;
     })().catch((err) => {
       schemaReadyPromise = null;
       throw err;
@@ -103,6 +105,7 @@ function normalizeRow(row) {
     incorrectCount: Number(row.incorrect_count || 0),
     solvedIds: Array.isArray(row.solved_ids) ? row.solved_ids : [],
     xp: Number(row.xp || 0),
+    revision: Number(row.revision || 0),
   };
 }
 
@@ -129,6 +132,7 @@ export async function createTeamRecord({ teamId, teamName, leaderName = '', memb
     incorrectCount: 0,
     solvedIds: [],
     xp: 0,
+    revision: 0,
   };
 
   const sql = getSql();
@@ -222,6 +226,7 @@ export async function getTeamByExactName(teamName) {
 }
 
 export async function saveTeamRecord(record) {
+  const revision = Number(record.revision || 0);
   const sql = getSql();
   if (sql) {
     await ensureSchema(sql);
@@ -244,17 +249,29 @@ export async function saveTeamRecord(record) {
         correct_count = ${record.correctCount},
         incorrect_count = ${record.incorrectCount},
         solved_ids = ${JSON.stringify(record.solvedIds)}::jsonb,
-        xp = ${record.xp}
-      WHERE team_id = ${record.teamId}
+        xp = ${record.xp},
+        revision = revision + 1
+      WHERE team_id = ${record.teamId} AND revision = ${revision}
       RETURNING *
     `;
+    if (!rows[0]) throwTeamWriteConflict();
     return normalizeRow(rows[0]);
   }
 
   const store = readLocalStore();
-  store[record.teamId] = { ...record, findings: {} };
+  if (!store[record.teamId] || Number(store[record.teamId].revision || 0) !== revision) {
+    throwTeamWriteConflict();
+  }
+  store[record.teamId] = { ...record, findings: {}, revision: revision + 1 };
   writeLocalStore(store);
   return store[record.teamId];
+}
+
+function throwTeamWriteConflict() {
+  const error = new Error('Team changed while saving. Please try again.');
+  error.code = 'TEAM_WRITE_CONFLICT';
+  error.statusCode = 409;
+  throw error;
 }
 
 export async function listAllTeams() {

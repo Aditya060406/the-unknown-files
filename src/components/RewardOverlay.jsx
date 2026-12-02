@@ -7,6 +7,7 @@ export default function RewardOverlay({
   rewardToast,
   onDismissToast,
   doomsdayModalOpen,
+  completionNotice,
   progression,
 }) {
   useEffect(() => {
@@ -67,6 +68,10 @@ export default function RewardOverlay({
                 <p className="mt-0.5 font-mono text-[11px] uppercase tracking-wider text-ink-2">
                   INVESTIGATION SUCCESSFUL · +{rewardToast.xpGained} XP
                 </p>
+
+                {rewardToast.notices?.map((notice) => (
+                  <p key={notice} className="mt-1 text-sm text-ink">{notice}</p>
+                ))}
 
                 <p className="mt-1.5 font-display text-sm font-bold tracking-wide text-ink">
                   ACHIEVEMENT UNLOCKED: {rewardToast.achievement.title}
@@ -161,6 +166,7 @@ export default function RewardOverlay({
                 <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-2">
                   Excellent work. Your team has verified all three findings and completed the investigation.
                 </p>
+                {completionNotice && <p className="mt-2 text-sm text-accent">{completionNotice}</p>}
 
                 <div className="mt-6 grid w-full grid-cols-3 gap-2 rounded border border-line-strong bg-black/60 p-3 font-mono text-xs">
                   <div>

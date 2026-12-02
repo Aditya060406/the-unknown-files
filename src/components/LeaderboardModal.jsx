@@ -36,6 +36,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
   const [snapshot, setSnapshot] = useState(null);
   const [sortMode, setSortMode] = useState('winners'); // 'winners' | 'duration_asc' | 'submission_asc'
   const [error, setError] = useState('');
+  const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState('');
 
@@ -46,6 +47,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
       setAdminLoginOpen(false);
       setSnapshot(null);
       setError('');
+      setAuthError('');
       setLoading(false);
     }
   }, [isOpen]);
@@ -83,7 +85,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
 
   const handleUnlock = async (e) => {
     e.preventDefault();
-    setError('');
+    setAuthError('');
     setLoading(true);
     try {
       const res = await fetch('/api/organizer/auth', {
@@ -94,7 +96,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
       const data = await res.json();
       if (!res.ok || !data.authorized || !data.sessionToken) {
         soundEngine.playAlert();
-        setError(data.error || 'The passkey is not correct.');
+        setAuthError(data.error || 'The passkey is not correct.');
       } else {
         soundEngine.playSuccess();
         setPasskey('');
@@ -104,7 +106,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
       }
     } catch {
       soundEngine.playAlert();
-      setError('Server connection failed. Try again.');
+      setAuthError('Server connection failed. Try again.');
     } finally {
       setLoading(false);
     }
@@ -188,40 +190,6 @@ export default function LeaderboardModal({ isOpen, onClose }) {
           </button>
         </div>
 
-        {!sessionToken && adminLoginOpen ? (
-          <form onSubmit={handleUnlock} className="max-w-md space-y-4 p-5">
-            <p className="text-sm leading-relaxed text-ink-2">
-              Admin access is only needed for team management and CSV export. The public leaderboard remains available without signing in.
-            </p>
-            <div>
-              <label htmlFor="leaderboard-passkey" className="field-label">
-                Passkey
-              </label>
-              <input
-                id="leaderboard-passkey"
-                type="password"
-                autoFocus
-                required
-                value={passkey}
-                onChange={(e) => setPasskey(e.target.value)}
-                placeholder="Enter passkey"
-                className="input"
-              />
-            </div>
-            {error && (
-              <p role="alert" className="text-sm text-danger">
-                {error}
-              </p>
-            )}
-            <button type="submit" disabled={loading} className="btn btn-primary">
-              <KeyRound className="h-4 w-4" />
-              <span>{loading ? 'Checking passkey...' : 'Sign in as admin'}</span>
-            </button>
-            <button type="button" onClick={() => setAdminLoginOpen(false)} className="btn">
-              Cancel
-            </button>
-          </form>
-        ) : (
           <div className="space-y-4 p-4">
             {error && <p role="alert" className="note">{error}</p>}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -297,6 +265,45 @@ export default function LeaderboardModal({ isOpen, onClose }) {
                 )}
               </div>
             </div>
+
+            {!sessionToken && adminLoginOpen && (
+              <form onSubmit={handleUnlock} className="max-w-md space-y-4 rounded border border-line p-4">
+                <p className="text-sm leading-relaxed text-ink-2">
+                  Admin access is only needed for team management and CSV export.
+                </p>
+                <div>
+                  <label htmlFor="leaderboard-passkey" className="field-label">
+                    Passkey
+                  </label>
+                  <input
+                    id="leaderboard-passkey"
+                    type="password"
+                    autoFocus
+                    required
+                    value={passkey}
+                    onChange={(e) => setPasskey(e.target.value)}
+                    placeholder="Enter passkey"
+                    className="input"
+                  />
+                </div>
+                {authError && <p role="alert" className="text-sm text-danger">{authError}</p>}
+                <button type="submit" disabled={loading} className="btn btn-primary">
+                  <KeyRound className="h-4 w-4" />
+                  <span>{loading ? 'Checking passkey...' : 'Sign in as admin'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdminLoginOpen(false);
+                    setPasskey('');
+                    setAuthError('');
+                  }}
+                  className="btn"
+                >
+                  Cancel
+                </button>
+              </form>
+            )}
 
             <div className="overflow-x-auto rounded border border-line">
               <table className="tbl">
@@ -390,7 +397,6 @@ export default function LeaderboardModal({ isOpen, onClose }) {
               </table>
             </div>
           </div>
-        )}
       </div>
     </div>
   );

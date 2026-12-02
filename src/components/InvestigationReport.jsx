@@ -6,6 +6,7 @@ import { soundEngine } from '../utils/soundEngine';
 
 export default function InvestigationReport({
   findings,
+  teamFindings = null,
   drafts,
   onChangeDraft,
   onSaveFinding,
@@ -17,7 +18,26 @@ export default function InvestigationReport({
 }) {
   const [statusMessage, setStatusMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const currentDraft = drafts[evidenceId] || findings[evidenceId];
+  const isVerified = progression.solvedIds?.includes(evidenceId);
+  const displayedFindings = teamFindings === null ? findings : {
+    ...Object.fromEntries(Object.entries(findings).filter(([, entry]) => !entry.evaluation && !entry.submissionId)),
+    ...Object.fromEntries(Object.entries(teamFindings).map(([id, shared]) => {
+      const local = findings[id];
+      const isSameSubmission = local && (
+        shared.submissionId ? local.submissionId === shared.submissionId : !local.submissionId
+      );
+      return [id, {
+        ...shared,
+        verdict: shared.verdict || (isSameSubmission ? local.verdict : ''),
+        explanation: isSameSubmission ? local.explanation : '',
+        evaluation: { solved: shared.solved },
+      }];
+    })),
+  };
+  const verifiedFinding = displayedFindings[evidenceId]?.evaluation?.solved
+    ? displayedFindings[evidenceId]
+    : null;
+  const currentDraft = isVerified ? verifiedFinding : drafts[evidenceId] || displayedFindings[evidenceId];
   const verdict = currentDraft?.verdict || 'suspicious';
   const explanation = currentDraft?.explanation || '';
 
@@ -26,10 +46,10 @@ export default function InvestigationReport({
     setStatusMessage('');
   };
 
-  const loggedList = Object.values(findings).sort((a, b) =>
+  const loggedList = Object.values(displayedFindings).sort((a, b) =>
     a.evidenceId.localeCompare(b.evidenceId)
   );
-  const reachedCap = !findings[evidenceId] && loggedList.length >= MAX_MYSTERIES;
+  const reachedCap = !displayedFindings[evidenceId] && loggedList.length >= MAX_MYSTERIES;
   const solvedCapReached =
     !progression.solvedIds?.includes(evidenceId) &&
     (progression.solvedIds?.length || 0) >= MAX_MYSTERIES;
@@ -37,6 +57,7 @@ export default function InvestigationReport({
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (isVerified || submitting) return;
     if (blockedByLimit) {
       soundEngine.playAlert();
       setStatusMessage(
@@ -68,6 +89,8 @@ export default function InvestigationReport({
     soundEngine.playSuccess();
     setStatusMessage(answer.solved
       ? `Correct — ${evidenceId} is verified.`
+      : result.progression?.solvedIds?.includes(evidenceId)
+      ? `${evidenceId} was already verified by your team.`
       : `Not correct yet — ${evidenceId} did not pass all answer checks.`);
   }
 
@@ -93,11 +116,12 @@ export default function InvestigationReport({
                 id="evidence-select"
                 value={evidenceId}
                 onChange={(e) => handleEvidenceChange(e.target.value)}
+                disabled={submitting}
                 className="input"
               >
                 {EVIDENCE_ITEMS.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.code}: {item.title} {findings[item.id] ? '(recorded)' : ''}
+                    {item.code}: {item.title} {displayedFindings[item.id] ? '(recorded)' : ''}
                   </option>
                 ))}
               </select>
@@ -113,13 +137,14 @@ export default function InvestigationReport({
                   <button
                     key={value}
                     type="button"
-                    aria-pressed={verdict === value}
+                    aria-pressed={(!isVerified || Boolean(verifiedFinding)) && verdict === value}
+                    disabled={isVerified || submitting}
                     onClick={() => {
                       soundEngine.playClick();
                       onChangeDraft(evidenceId, { verdict: value, explanation });
                       setStatusMessage('');
                     }}
-                    className={`btn !min-h-10 ${verdict === value ? 'btn-primary' : ''}`}
+                    className={`btn !min-h-10 ${(!isVerified || verifiedFinding) && verdict === value ? 'btn-primary' : ''}`}
                   >
                     {label}
                   </button>
@@ -133,6 +158,7 @@ export default function InvestigationReport({
                 id="finding-explanation"
                 rows={5}
                 value={explanation}
+                disabled={isVerified || submitting}
                 onChange={(e) => {
                   onChangeDraft(evidenceId, { verdict, explanation: e.target.value });
                   setStatusMessage('');
@@ -141,11 +167,18 @@ export default function InvestigationReport({
                 className="input"
               />
               <p id="explanation-help" className="mt-1 text-[13px] text-ink-3">
-                Write the exact detail that is incorrect and why. The server requires at least 10 characters and a matching clue keyword.
+                Explain the specific discrepancy and why it is incorrect; copying the record or listing a clue alone is not enough. Use at least 10 characters.
               </p>
             </div>
 
-            {statusMessage && <p role="status" className="note">{statusMessage}</p>}
+            {statusMessage && !isVerified && <p role="status" className="note">{statusMessage}</p>}
+
+            {isVerified && (
+              <p role="status" className="note">
+                This finding is verified and locked.
+                {!verifiedFinding?.explanation && ' The verified answer is not available on this device.'}
+              </p>
+            )}
 
             {blockedByLimit && (
               <p role="status" className="note !border-warn/50 !text-warn">
@@ -153,7 +186,7 @@ export default function InvestigationReport({
               </p>
             )}
 
-            {findings[evidenceId]?.evaluation && onBackToEvidence && (
+            {(isVerified || displayedFindings[evidenceId]?.evaluation) && onBackToEvidence && (
               <button
                 type="button"
                 onClick={() => {
@@ -166,8 +199,8 @@ export default function InvestigationReport({
               </button>
             )}
 
-            <button type="submit" disabled={blockedByLimit || submitting} className="btn btn-primary">
-              {submitting ? 'Checking answer...' : `Report finding ${evidenceId}`}
+            <button type="submit" disabled={isVerified || blockedByLimit || submitting} className="btn btn-primary">
+              {isVerified ? 'Finding verified' : submitting ? 'Checking answer...' : `Report finding ${evidenceId}`}
             </button>
           </div>
         </form>
@@ -179,14 +212,16 @@ export default function InvestigationReport({
           ) : (
             loggedList.map((entry) => {
               const isSolved = progression.solvedIds?.includes(entry.evidenceId);
-              const isAnswerCorrect = entry.evaluation?.solved;
+              const isAnswerCorrect = isSolved || entry.evaluation?.solved;
               return (
                 <div key={entry.evidenceId} className="border-b border-line px-4 py-3">
                   <div className="flex items-center gap-2">
                     <span className="etag">{entry.evidenceId}</span>
-                    <span className="text-[13px] capitalize text-ink-2">{entry.verdict}</span>
+                    <span className="text-[13px] capitalize text-ink-2">
+                      {entry.verdict || (isSolved ? 'Verified by team' : '')}
+                    </span>
                     <span className={`font-mono text-[11px] ${isAnswerCorrect ? 'text-ok' : 'text-warn'}`}>
-                      {entry.evaluation ? (isAnswerCorrect ? 'Correct' : 'Not correct yet') : 'Not reported'}
+                      {isAnswerCorrect ? 'Correct' : entry.evaluation ? 'Not correct yet' : 'Not reported'}
                     </span>
                     {isSolved && (
                       <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-ok">
@@ -197,24 +232,42 @@ export default function InvestigationReport({
                     <button
                       type="button"
                       onClick={() => handleEvidenceChange(entry.evidenceId)}
-                      aria-label={`Edit finding ${entry.evidenceId}`}
+                      disabled={submitting}
+                      aria-label={`${isSolved ? 'View' : 'Edit'} finding ${entry.evidenceId}`}
                       className="btn btn-quiet ml-auto"
                     >
                       <Pencil />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playClick();
-                        onDeleteFinding(entry.evidenceId);
-                      }}
-                      aria-label={`Remove finding ${entry.evidenceId}`}
-                      className="btn btn-quiet"
-                    >
-                      <Trash2 />
-                    </button>
+                    {!isSolved && (
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={async () => {
+                          soundEngine.playClick();
+                          setSubmitting(true);
+                          const removed = await onDeleteFinding(entry.evidenceId);
+                          setSubmitting(false);
+                          if (!removed) setStatusMessage('Could not remove the finding. Please try again.');
+                        }}
+                        aria-label={`Remove finding ${entry.evidenceId}`}
+                        className="btn btn-quiet"
+                      >
+                        <Trash2 />
+                      </button>
+                    )}
                   </div>
-                  <p className="mt-1 line-clamp-2 text-sm text-ink-2">{entry.explanation}</p>
+                  {entry.submittedBy && entry.submittedAt && (
+                    <p className="mt-1 text-xs text-ink-3">
+                      Submitted by {entry.submittedBy} ·{' '}
+                      <time dateTime={entry.submittedAt}>{new Date(entry.submittedAt).toLocaleString()}</time>
+                    </p>
+                  )}
+                  {teamFindings?.[entry.evidenceId] && !entry.submittedAt && (
+                    <p className="mt-1 text-xs text-ink-3">Submitter and time unavailable for this older finding.</p>
+                  )}
+                  {entry.explanation && (!isSolved || entry.evaluation?.solved) && (
+                    <p className="mt-1 line-clamp-2 text-sm text-ink-2">{entry.explanation}</p>
+                  )}
                 </div>
               );
             })

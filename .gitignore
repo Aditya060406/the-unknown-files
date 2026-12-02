@@ -1,6 +1,15 @@
-node_modules
-dist
-.vercel
+# Dependencies and build output
+node_modules/
+dist/
+.vercel/
+coverage/
+
+# Local configuration and runtime data
 .env*
-.DS_Store
+/server/data/
 *.log
+
+# Local answer guide and operating-system files
+/ROUND1_ANSWERS.md
+.DS_Store
+Thumbs.db

@@ -21,7 +21,7 @@ export default function HelpModal({ isOpen, onClose, onReplayIntro, deviceMode =
             <li>Open Personnel. Compare badges, dates and nodes.</li>
             <li>Open all five pages of the Web Archive. Examine the links and the security seal.</li>
             <li>Open the Report. Record a verdict and an explanation for your 3 chosen mysteries.</li>
-            <li>Report up to three findings individually. Only a correct verdict and a valid explanation earn a badge.</li>
+            <li>Report up to three findings individually. A badge requires a correct verdict and an explanation of the specific discrepancy, not just copied evidence.</li>
           </ol>
           <p className="note">You do not need programs or hacking tools. Read the records and compare them.</p>
           <p className={section}>

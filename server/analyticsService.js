@@ -77,6 +77,16 @@ function getVerifiedTeamSolvedIds(team) {
     .slice(0, MAX_MYSTERIES);
 }
 
+async function retryTeamWrite(operation) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (error.code !== 'TEAM_WRITE_CONFLICT' || attempt === 4) throw error;
+    }
+  }
+}
+
 export function sanitizeTeamForParticipant(team) {
   if (!team) return null;
   const solvedIds = getVerifiedTeamSolvedIds(team);
@@ -97,6 +107,25 @@ export function sanitizeTeamForParticipant(team) {
     solvedIds,
     xp: Number(team.xp || 0),
     totalScore: Number(team.totalScore || 0),
+    revision: Number(team.revision || 0),
+    findings: Object.fromEntries(
+      EVIDENCE_IDS.filter((id) => team.itemScores?.[id]).map((id) => {
+        const score = team.itemScores[id];
+        const submission = score.lastSubmission;
+        const verification = score.verification;
+        return [id, {
+          evidenceId: id,
+          solved: solvedIds.includes(id),
+          verdict: submission?.verdict || null,
+          submissionId: submission?.id || null,
+          submittedBy: submission?.memberName || null,
+          submittedAt: submission?.submittedAt || null,
+          verifiedBy: verification?.memberName || null,
+          verifiedAt: verification?.submittedAt || null,
+          badgeTier: verification?.badgeTier || null,
+        }];
+      })
+    ),
   };
 }
 
@@ -152,7 +181,11 @@ function generateTeamId() {
 
 const MAX_TEAM_SIZE = 3;
 
-export async function registerParticipantTeam({
+export async function registerParticipantTeam(input) {
+  return retryTeamWrite(() => registerParticipantTeamOnce(input));
+}
+
+async function registerParticipantTeamOnce({
   mode = 'leader',
   teamName,
   memberName,
@@ -347,7 +380,11 @@ export async function removeParticipantTeam(teamToken) {
   };
 }
 
-export async function syncParticipantTeamEvent({
+export async function syncParticipantTeamEvent(input) {
+  return retryTeamWrite(() => syncParticipantTeamEventOnce(input));
+}
+
+async function syncParticipantTeamEventOnce({
   teamToken,
   eventType,
   evidenceId,
@@ -424,10 +461,19 @@ export async function syncParticipantTeamEvent({
 
     const previousSolvedList = getVerifiedTeamSolvedIds(team);
     const existingTeamToken = signProgressionState(previousSolvedList);
-    evaluation = evaluateFindings(findingsArray, existingTeamToken);
+    evaluation = evaluateFindings(
+      eventType === 'delete_finding' ? [] : findingsArray,
+      existingTeamToken
+    );
 
     // Do NOT store participant written answer text on server; keep only up to 3 chosen mysteries
     const mergedScores = { ...(team.itemScores || {}) };
+    const submissionById = new Map(
+      findingsArray
+        .filter((entry) => typeof entry?.evidenceId === 'string')
+        .map((entry) => [entry.evidenceId.trim().toUpperCase(), entry])
+    );
+    let nextBadgeTier = previousSolvedList.length;
     for (const row of evaluation.breakdown) {
       if (!row.submitted) continue;
       const alreadyTracked = Boolean(mergedScores[row.evidenceId]);
@@ -437,6 +483,17 @@ export async function syncParticipantTeamEvent({
       const prev = mergedScores[row.evidenceId];
       const nextSolved = Boolean(row.solved && row.identificationCorrect && row.explanationCorrect);
       const prevPoints = Number(prev?.points || 0);
+      if (eventType === 'delete_finding' || previousSolvedList.includes(row.evidenceId)) continue;
+      const lastSubmission = {
+        id: crypto.randomUUID(),
+        memberName: tokenInfo.memberName || team.leaderName || 'Team member',
+        submittedAt: now,
+        verdict: String(submissionById.get(row.evidenceId)?.verdict || '').toLowerCase(),
+        solved: nextSolved,
+      };
+      const verification = nextSolved
+        ? { memberName: lastSubmission.memberName, submittedAt: now, badgeTier: ++nextBadgeTier }
+        : prev?.verification;
       if (!prev || row.points >= prevPoints) {
         mergedScores[row.evidenceId] = {
           evidenceId: row.evidenceId,
@@ -444,15 +501,24 @@ export async function syncParticipantTeamEvent({
           solved: Boolean(prev?.solved || nextSolved),
           identificationCorrect: Boolean(row.identificationCorrect),
           explanationCorrect: Boolean(row.explanationCorrect),
+          lastSubmission,
+          verification,
         };
+      } else {
+        mergedScores[row.evidenceId] = { ...prev, lastSubmission, verification };
       }
     }
 
     if (eventType === 'delete_finding') {
-      const retainedIds = new Set(findingsArray.map((entry) => entry?.evidenceId));
-      for (const id of Object.keys(mergedScores)) {
-        if (!retainedIds.has(id) && !previousSolvedList.includes(id)) {
-          delete mergedScores[id];
+      const targetId = typeof evidenceId === 'string' ? evidenceId.trim().toUpperCase() : '';
+      if (EVIDENCE_IDS.includes(targetId)) {
+        if (!previousSolvedList.includes(targetId)) delete mergedScores[targetId];
+      } else {
+        const retainedIds = new Set(findingsArray.map((entry) => entry?.evidenceId));
+        for (const id of Object.keys(mergedScores)) {
+          if (!retainedIds.has(id) && !previousSolvedList.includes(id)) {
+            delete mergedScores[id];
+          }
         }
       }
     }

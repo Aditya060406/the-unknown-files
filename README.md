@@ -13,10 +13,13 @@ A mystery game that you play in the web browser. An intruder changed records in 
 1. Click the start screen or push a key. A short film with voice narration starts. You can skip it.
 2. Open the **Evidence Room** and examine each item.
 3. Compare the items with **Personnel** and the **Web Archive**, a saved copy of the company website.
-4. Open the **Report**. Give a verdict and a reason for each item.
+4. Open the **Report**. Give a verdict and explain a specific discrepancy for each item; copying the evidence alone is not enough.
 5. Send the report to get your score.
 
 You do not need programs or hacking tools.
+Team members see submitted finding statuses, submitter names, times, badges, and
+ranks update automatically. Written explanations and unfinished drafts remain
+on the device where they were entered.
 
 ## Features
 
@@ -59,6 +62,7 @@ To examine the production build, use `npm run build` and then `npm run preview`.
 - Only server code reads the answer key, `server/answerKey.json`.
 - The browser sends the findings to `/api/score` and gets only the score and the result for each item.
 - The deploy workflow searches the built files for known answer text. It stops if it finds this text.
+- The optional local `ROUND1_ANSWERS.md` guide is ignored by Git and Vercel and blocked by the Vite development server. Keep it private.
 
 The repository contains the answer key. Keep the repository private while people play.
 

@@ -45,6 +45,48 @@ export const ACHIEVEMENTS = [
 
 const VALID_EVIDENCE_IDS = ['E-01', 'E-02', 'E-03', 'E-04', 'E-05', 'E-06', 'E-07'];
 
+const COMPARISON = /\b(?:instead|rather than|unlike|whereas|but|however|although|contradicts?|contradiction between|conflicts? with|is inconsistent|is a discrepancy|mismatches|does not match|doesn'?t match|not matching|different from|is different|differs? from|not the same|not the|isn'?t the|not from|is not an?|(?:is|was|were|has been) (?:changed|altered|modified|replaced|wrong|false|fake|forged|invalid|impossible)|changed (?:from|to)|replaces?|substitut\w*|swap\w*|impossible date|invalid date|doesn'?t exist|does not exist|not exist|not possible|not real|not valid|not known|not a real|is expired|has expired|was expired|expired (?:in|on|since|before)|is self[\s-]?signed|uses unencrypted|is unencrypted|is not encrypted|not secure|insecure|not https|plain http|versus|vs)\b/i;
+const TIMELINE_COMPARISON = /\b(?:join\w*|work\w*|start\w*)\b.{0,80}\bbefore\b.{0,80}\b(?:graduat\w*|degree|doctor\w*|study|studies|research|2041)\b/i;
+
+const DISCREPANCY_CLUES = {
+  'E-01': [
+    /\b(?:domain|url|address|link|portal|gateway|heli0s|heliosvanguard)\b/i,
+    /\b(?:heli0s|zero|digit|number|0|hyphen|dash|typo\w*|look[\s-]?alike|spoof\w*|impersonat\w*)\b/i,
+  ],
+  'E-02': [
+    /\b(?:company|organization|organisation|identity|charter|registry|registration|legal|name|founded|founding|year|headquarters|location|address|hq|hv-88412)\b/i,
+    /\b(?:civic|defen[cs]e|biometric\w*|holdings|infrastructure|hv-88412(?:-[nx])?|2034|2029|geneva|zurich)\b/i,
+  ],
+  'E-03': [
+    /\b(?:thorne|julian|badge|date|feb\w*|timeline|graduat\w*|work\w*|join\w*|study|studies|research|node|blacksite)\b/i,
+    /\b(?:2049-02-30|02-30|feb(?:ruary)?\s+30(?:th)?|30(?:th)?\s+(?:of\s+)?feb(?:ruary)?|2035|2041|blacksite)\b/i,
+  ],
+  'E-04': [
+    /\b(?:bulletin|news|public|statement|report|claim\w*|said|says)\b/i,
+    /\b(?:downtime|external|traffic|connection\w*|203\.0\.113\.43|intrusion|attack|malware|breach|isolation|isolat\w*|wipe\w*|wiped|14:39|16:12)\b/i,
+  ],
+  'E-05': [
+    /\b(?:link|url|address|download|audit|document|pdf|server|domain|origin|http|https|cdn[\s-]?relay|node88)\b/i,
+    /\b(?:http|unencrypted|encrypt\w*|cdn[\s-]?relay|node88|\.net\b|external|third[\s-]?party|raw|export|dump|different domain|outside)\b/i,
+  ],
+  'E-06': [
+    /\b(?:certificate|cert|ssl|tls|seal|security|trustvault|localhost|sha[\s-]?1)\b/i,
+    /\b(?:expired|expir\w*|2047|2054|self[\s-]?signed|localhost|sha[\s-]?1|untrusted|unverified)\b/i,
+  ],
+  'E-07': [
+    /\b(?:photo|image|picture|camera|file|metadata|exif|caption|claim|shift|clock)\b/i,
+    /\b(?:daylight|sunlight|daytime|midday|noon|night|shadow\w*|11:40|11:42|23:15|2046|2049|zurich|geneva)\b/i,
+  ],
+};
+
+function explainsDiscrepancy(evidenceId, explanation) {
+  const clues = DISCREPANCY_CLUES[evidenceId];
+  const describesDifference =
+    COMPARISON.test(explanation) ||
+    (evidenceId === 'E-03' && TIMELINE_COMPARISON.test(explanation));
+  return Boolean(clues && describesDifference && clues.every((clue) => clue.test(explanation)));
+}
+
 export function loadAnswerKey() {
   const raw = fs.readFileSync(ANSWER_KEY_PATH, 'utf-8');
   return JSON.parse(raw);
@@ -201,7 +243,10 @@ export function evaluateFindings(findingsInput, existingProgressToken = null) {
       normalizedExp.includes(kw.toLowerCase())
     );
     const expCorrect =
-      idCorrect && sub.explanation.length >= 10 && matchedKeywords.length >= 1;
+      idCorrect &&
+      sub.explanation.length >= 10 &&
+      matchedKeywords.length >= 1 &&
+      explainsDiscrepancy(item.id, sub.explanation);
     const solved = idCorrect && expCorrect;
 
     const points = (idCorrect ? 10 : 0) + (expCorrect ? 5 : 0);
