@@ -32,42 +32,50 @@ function formatDuration(seconds) {
 export default function LeaderboardModal({ isOpen, onClose }) {
   const [passkey, setPasskey] = useState('');
   const [sessionToken, setSessionToken] = useState('');
+  const [adminLoginOpen, setAdminLoginOpen] = useState(false);
   const [snapshot, setSnapshot] = useState(null);
   const [sortMode, setSortMode] = useState('winners'); // 'winners' | 'duration_asc' | 'submission_asc'
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState('');
 
-  // Always clear session and passkey when closed so Leaderboard ALWAYS asks for passkey
   useEffect(() => {
     if (!isOpen) {
       setPasskey('');
       setSessionToken('');
+      setAdminLoginOpen(false);
       setSnapshot(null);
       setError('');
       setLoading(false);
     }
   }, [isOpen]);
 
-  const fetchLeaderboard = useCallback(async (token) => {
-    if (!token) return;
-    const res = await fetch('/api/organizer/analytics', {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-    if (res.status === 401) {
-      setSessionToken('');
-      setSnapshot(null);
-      return;
-    }
-    if (res.ok) {
+  const fetchLeaderboard = useCallback(async (token = '') => {
+    try {
+      const res = await fetch(token ? '/api/organizer/analytics' : '/api/leaderboard', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        cache: 'no-store',
+      });
+      if (res.status === 401) {
+        setSessionToken('');
+        setSnapshot(null);
+        setError('Admin session expired. Reloading the public leaderboard.');
+        return;
+      }
+      if (!res.ok) {
+        setError('Unable to load the leaderboard. Try refreshing.');
+        return;
+      }
+      setError('');
       const data = await res.json();
       setSnapshot(data);
+    } catch {
+      setError('Server connection failed. Try refreshing.');
     }
   }, []);
 
   useEffect(() => {
-    if (!isOpen || !sessionToken) return;
+    if (!isOpen) return;
     fetchLeaderboard(sessionToken);
     const timer = setInterval(() => fetchLeaderboard(sessionToken), 4000);
     return () => clearInterval(timer);
@@ -91,6 +99,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
         soundEngine.playSuccess();
         setPasskey('');
         setSessionToken(data.sessionToken);
+        setAdminLoginOpen(false);
         await fetchLeaderboard(data.sessionToken);
       }
     } catch {
@@ -179,10 +188,10 @@ export default function LeaderboardModal({ isOpen, onClose }) {
           </button>
         </div>
 
-        {!sessionToken ? (
+        {!sessionToken && adminLoginOpen ? (
           <form onSubmit={handleUnlock} className="max-w-md space-y-4 p-5">
             <p className="text-sm leading-relaxed text-ink-2">
-              This leaderboard is restricted. Enter the passkey to view teams ranked by badges achieved (out of 3) and fastest time taken. Passkey is required every time.
+              Admin access is only needed for team management and CSV export. The public leaderboard remains available without signing in.
             </p>
             <div>
               <label htmlFor="leaderboard-passkey" className="field-label">
@@ -206,11 +215,15 @@ export default function LeaderboardModal({ isOpen, onClose }) {
             )}
             <button type="submit" disabled={loading} className="btn btn-primary">
               <KeyRound className="h-4 w-4" />
-              <span>{loading ? 'Checking passkey...' : 'Unlock Leaderboard'}</span>
+              <span>{loading ? 'Checking passkey...' : 'Sign in as admin'}</span>
+            </button>
+            <button type="button" onClick={() => setAdminLoginOpen(false)} className="btn">
+              Cancel
             </button>
           </form>
         ) : (
           <div className="space-y-4 p-4">
+            {error && <p role="alert" className="note">{error}</p>}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -251,14 +264,37 @@ export default function LeaderboardModal({ isOpen, onClose }) {
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>Refresh</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={handleExportCsv}
-                  className="btn btn-primary !min-h-8 !px-3 !py-1 text-xs"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>Export CSV</span>
-                </button>
+                {sessionToken ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleExportCsv}
+                      className="btn btn-primary !min-h-8 !px-3 !py-1 text-xs"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Export CSV</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSessionToken('');
+                        fetchLeaderboard();
+                      }}
+                      className="btn !min-h-8 !px-3 !py-1 text-xs"
+                    >
+                      Exit admin
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setAdminLoginOpen(true)}
+                    className="btn !min-h-8 !px-3 !py-1 text-xs"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                    <span>Admin login</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -267,19 +303,24 @@ export default function LeaderboardModal({ isOpen, onClose }) {
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>Team Name &amp; Members</th>
+                    <th>Team Name{sessionToken ? ' & Members' : ''}</th>
+                    <th>Score</th>
                     <th>Badges Achieved</th>
                     <th>Time Taken</th>
                     <th>Submission Time</th>
                     <th>Status</th>
-                    <th>Remove</th>
+                    {sessionToken && <th>Remove</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {rows.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-sm text-ink-3">
-                        No teams registered yet.
+                      <td colSpan={sessionToken ? 8 : 7} className="py-8 text-center text-sm text-ink-3">
+                        {snapshot
+                          ? 'No teams registered yet.'
+                          : error
+                          ? 'Leaderboard unavailable.'
+                          : 'Loading leaderboard...'}
                       </td>
                     </tr>
                   ) : (
@@ -288,14 +329,19 @@ export default function LeaderboardModal({ isOpen, onClose }) {
                       const badgeIds = row.badgesAchieved?.ids || [];
                       const solvedMysteries = row.badgesAchieved?.solvedMysteries || [];
                       return (
-                        <tr key={row.teamId}>
+                        <tr key={row.teamId || `${row.rank}-${row.teamName}`}>
                           <td className="font-mono font-bold text-accent">#{idx + 1}</td>
                           <td>
                             <div className="font-semibold text-ink">{row.teamName}</div>
-                            <div className="font-mono text-xs text-ink-3">
-                              {row.teamId}
-                              {row.members ? ` · ${row.members}` : ''}
-                            </div>
+                            {sessionToken && (
+                              <div className="font-mono text-xs text-ink-3">
+                                {row.teamId}
+                                {row.members ? ` · ${row.members}` : ''}
+                              </div>
+                            )}
+                          </td>
+                          <td className="font-mono text-xs font-semibold text-ink">
+                            {row.score} / {row.maxScore}
                           </td>
                           <td>
                             <div className="flex flex-wrap items-center gap-1">
@@ -325,7 +371,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
                             {formatSubmissionTime(row.submittedAt)}
                           </td>
                           <td className="font-mono text-xs">{row.status}</td>
-                          <td>
+                          {sessionToken && <td>
                             <button
                               type="button"
                               disabled={deletingId === row.teamId}
@@ -335,7 +381,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
-                          </td>
+                          </td>}
                         </tr>
                       );
                     })

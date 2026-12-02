@@ -1,4 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import {
@@ -16,6 +18,7 @@ import {
 import {
   buildCsvExport,
   buildOrganizerAnalyticsSnapshot,
+  buildPublicLeaderboardSnapshot,
   getParticipantTeamState,
   registerParticipantTeam,
   removeParticipantTeam,
@@ -63,6 +66,15 @@ function createApiMiddleware() {
         const body = await readJsonBody(req);
         const result = evaluateFindings(body.findings, body.progressToken);
         return sendJson(res, 200, result);
+      }
+
+      if (req.method === 'GET' && urlPath === '/api/leaderboard') {
+        try {
+          const snapshot = await buildPublicLeaderboardSnapshot();
+          return sendJson(res, 200, snapshot);
+        } catch {
+          return sendJson(res, 500, { error: 'Failed to load leaderboard' });
+        }
       }
 
       if (req.method === 'POST' && urlPath === '/api/progression') {
@@ -246,7 +258,16 @@ export default defineConfig(({ mode }) => {
       process.env[k] = v;
     }
   }
+  const teamStore = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    'server',
+    'data',
+    'uf047-teams.json'
+  );
   return {
     plugins: [react(), tailwindcss(), unknownFilesApiPlugin()],
+    server: {
+      watch: { ignored: [teamStore, `${teamStore}.tmp`] },
+    },
   };
 });

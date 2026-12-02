@@ -1,0 +1,103 @@
+{
+  "UF047-F3172": {
+    "teamId": "UF047-F3172",
+    "teamName": "test1234",
+    "leaderName": "test1",
+    "members": "test1 (Leader), test2 (Member), test3 (Member)",
+    "memberRoster": [
+      {
+        "name": "test1",
+        "role": "leader",
+        "joinedAt": "2026-12-02T17:21:44.265Z"
+      },
+      {
+        "name": "test2",
+        "role": "member",
+        "joinedAt": "2026-12-02T17:22:18.643Z"
+      },
+      {
+        "name": "test3",
+        "role": "member",
+        "joinedAt": null
+      }
+    ],
+    "status": "Completed",
+    "registeredAt": "2026-12-02T17:21:44.267Z",
+    "startedAt": "2026-12-02T17:21:44.297Z",
+    "lastActivityAt": "2026-12-02T18:30:56.308Z",
+    "submittedAt": "2026-12-02T18:30:37.366Z",
+    "durationSeconds": 4133,
+    "inspectedIds": [
+      "E-01",
+      "E-02",
+      "E-03",
+      "E-04",
+      "E-05",
+      "E-06",
+      "E-07"
+    ],
+    "inspectionLog": [
+      {
+        "evidenceId": "E-01",
+        "inspectedAt": "2026-12-02T17:23:07.731Z"
+      },
+      {
+        "evidenceId": "E-02",
+        "inspectedAt": "2026-12-02T17:25:37.555Z"
+      },
+      {
+        "evidenceId": "E-03",
+        "inspectedAt": "2026-12-02T18:04:51.275Z"
+      },
+      {
+        "evidenceId": "E-07",
+        "inspectedAt": "2026-12-02T18:04:54.782Z"
+      },
+      {
+        "evidenceId": "E-04",
+        "inspectedAt": "2026-12-02T18:20:25.996Z"
+      },
+      {
+        "evidenceId": "E-05",
+        "inspectedAt": "2026-12-02T18:21:45.328Z"
+      },
+      {
+        "evidenceId": "E-06",
+        "inspectedAt": "2026-12-02T18:24:26.307Z"
+      }
+    ],
+    "findings": {},
+    "itemScores": {
+      "E-01": {
+        "evidenceId": "E-01",
+        "points": 15,
+        "solved": true,
+        "identificationCorrect": true,
+        "explanationCorrect": true
+      },
+      "E-02": {
+        "evidenceId": "E-02",
+        "points": 15,
+        "solved": true,
+        "identificationCorrect": true,
+        "explanationCorrect": true
+      },
+      "E-06": {
+        "evidenceId": "E-06",
+        "points": 15,
+        "solved": true,
+        "identificationCorrect": true,
+        "explanationCorrect": true
+      }
+    },
+    "totalScore": 45,
+    "correctCount": 3,
+    "incorrectCount": 0,
+    "solvedIds": [
+      "E-01",
+      "E-02",
+      "E-06"
+    ],
+    "xp": 300
+  }
+}

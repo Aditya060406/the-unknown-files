@@ -15,7 +15,7 @@ export const CASE_META = {
     'Inspect the evidence items (E-01 to E-07) and pick any 3 mysteries to solve.',
     'Compare the Personnel records with the Web Archive.',
     'Verify addresses, company data, times, certificates, links, or photos for your 3 chosen mysteries.',
-    'Record your 3 findings in Report and send the final report to lock your time and earn all 3 badges.',
+    'Report up to 3 findings individually. A badge is awarded only when both the verdict and explanation are correct.',
   ],
 };
 

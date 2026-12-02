@@ -60,29 +60,49 @@ function buildBadgesAchieved(solvedEvidenceIds = []) {
   };
 }
 
+function getVerifiedTeamSolvedIds(team) {
+  const scores = team?.itemScores || {};
+  return Array.from(
+    new Set(
+      (Array.isArray(team?.solvedIds) ? team.solvedIds : []).filter((id) => {
+        const score = scores[id];
+        return EVIDENCE_IDS.includes(id) &&
+          Boolean(score?.solved ?? (score?.identificationCorrect && score?.explanationCorrect)) &&
+          Boolean(score?.identificationCorrect) &&
+          Boolean(score?.explanationCorrect);
+      })
+    )
+  )
+    .sort()
+    .slice(0, MAX_MYSTERIES);
+}
+
 export function sanitizeTeamForParticipant(team) {
   if (!team) return null;
+  const solvedIds = getVerifiedTeamSolvedIds(team);
+  const completed = solvedIds.length >= MAX_MYSTERIES;
   return {
     teamId: team.teamId,
     teamName: team.teamName,
     leaderName: team.leaderName || '',
     members: team.members || '',
     memberRoster: Array.isArray(team.memberRoster) ? team.memberRoster : [],
-    status: team.status,
+    status: completed ? 'Completed' : team.status === 'Completed' ? 'In Progress' : team.status,
     registeredAt: team.registeredAt,
     startedAt: team.startedAt,
     lastActivityAt: team.lastActivityAt,
-    submittedAt: team.submittedAt,
-    durationSeconds: team.durationSeconds,
+    submittedAt: completed ? team.submittedAt : null,
+    durationSeconds: completed ? team.durationSeconds : null,
     inspectedIds: team.inspectedIds || [],
-    solvedIds: team.solvedIds || [],
+    solvedIds,
     xp: Number(team.xp || 0),
     totalScore: Number(team.totalScore || 0),
   };
 }
 
 function sanitizeTeamForOrganizer(team) {
-  const badges = buildBadgesAchieved(team.solvedIds);
+  const badges = buildBadgesAchieved(getVerifiedTeamSolvedIds(team));
+  const completed = badges.allSolved;
   const cleanScores = {};
   for (const id of EVIDENCE_IDS) {
     const s = team.itemScores?.[id];
@@ -90,7 +110,11 @@ function sanitizeTeamForOrganizer(team) {
       cleanScores[id] = {
         evidenceId: id,
         points: Number(s.points || 0),
-        solved: Boolean(s.solved ?? (s.identificationCorrect && s.explanationCorrect)),
+        solved: Boolean(
+          (s.solved ?? (s.identificationCorrect && s.explanationCorrect)) &&
+          s.identificationCorrect &&
+          s.explanationCorrect
+        ),
         identificationCorrect: Boolean(s.identificationCorrect),
         explanationCorrect: Boolean(s.explanationCorrect),
       };
@@ -103,12 +127,12 @@ function sanitizeTeamForOrganizer(team) {
     leaderName: team.leaderName || '',
     members: team.members || '',
     memberRoster: Array.isArray(team.memberRoster) ? team.memberRoster : [],
-    status: team.status,
+    status: completed ? 'Completed' : team.status === 'Completed' ? 'In Progress' : team.status,
     registeredAt: team.registeredAt,
     startedAt: team.startedAt,
     lastActivityAt: team.lastActivityAt,
-    submittedAt: team.submittedAt,
-    durationSeconds: team.durationSeconds,
+    submittedAt: completed ? team.submittedAt : null,
+    durationSeconds: completed ? team.durationSeconds : null,
     inspectedIds: team.inspectedIds || [],
     inspectionLog: team.inspectionLog || [],
     itemScores: cleanScores,
@@ -192,7 +216,7 @@ export async function registerParticipantTeam({
       memberName: memberCanonicalName,
       role: assignedRole,
     });
-    const progression = buildProgressionSnapshot(saved.solvedIds || []);
+    const progression = buildProgressionSnapshot(getVerifiedTeamSolvedIds(saved));
     return {
       team: sanitizeTeamForParticipant(saved),
       member: { name: memberCanonicalName, role: assignedRole },
@@ -271,7 +295,7 @@ export async function registerParticipantTeam({
     memberName: cleanLeader,
     role: 'leader',
   });
-  const progression = buildProgressionSnapshot(team.solvedIds || []);
+  const progression = buildProgressionSnapshot(getVerifiedTeamSolvedIds(team));
 
   return {
     team: sanitizeTeamForParticipant(team),
@@ -297,7 +321,7 @@ export async function getParticipantTeamState(teamToken) {
     throw err;
   }
 
-  const progression = buildProgressionSnapshot(team.solvedIds || []);
+  const progression = buildProgressionSnapshot(getVerifiedTeamSolvedIds(team));
   return {
     ok: true,
     team: sanitizeTeamForParticipant(team),
@@ -384,9 +408,21 @@ export async function syncParticipantTeamEvent({
       ? Object.values(findings)
       : [];
 
-    const previousSolvedList = Array.isArray(team.solvedIds)
-      ? team.solvedIds.slice(0, MAX_MYSTERIES)
-      : [];
+    if (eventType === 'save_finding' || eventType === 'submit_final') {
+      const trackedIds = new Set(Object.keys(team.itemScores || {}));
+      const newIds = new Set(
+        findingsArray
+          .map((entry) => String(entry?.evidenceId || '').trim().toUpperCase())
+          .filter((id) => EVIDENCE_IDS.includes(id) && !trackedIds.has(id))
+      );
+      if (trackedIds.size + newIds.size > MAX_MYSTERIES) {
+        const err = new Error('You can report up to 3 distinct findings. Remove an incorrect finding first.');
+        err.statusCode = 400;
+        throw err;
+      }
+    }
+
+    const previousSolvedList = getVerifiedTeamSolvedIds(team);
     const existingTeamToken = signProgressionState(previousSolvedList);
     evaluation = evaluateFindings(findingsArray, existingTeamToken);
 
@@ -399,16 +435,25 @@ export async function syncParticipantTeamEvent({
         continue;
       }
       const prev = mergedScores[row.evidenceId];
-      const nextSolved = Boolean(row.identificationCorrect && row.explanationCorrect);
+      const nextSolved = Boolean(row.solved && row.identificationCorrect && row.explanationCorrect);
       const prevPoints = Number(prev?.points || 0);
       if (!prev || row.points >= prevPoints) {
         mergedScores[row.evidenceId] = {
           evidenceId: row.evidenceId,
           points: row.points,
           solved: Boolean(prev?.solved || nextSolved),
-          identificationCorrect: Boolean(prev?.identificationCorrect || row.identificationCorrect),
-          explanationCorrect: Boolean(prev?.explanationCorrect || row.explanationCorrect),
+          identificationCorrect: Boolean(row.identificationCorrect),
+          explanationCorrect: Boolean(row.explanationCorrect),
         };
+      }
+    }
+
+    if (eventType === 'delete_finding') {
+      const retainedIds = new Set(findingsArray.map((entry) => entry?.evidenceId));
+      for (const id of Object.keys(mergedScores)) {
+        if (!retainedIds.has(id) && !previousSolvedList.includes(id)) {
+          delete mergedScores[id];
+        }
       }
     }
 
@@ -430,15 +475,19 @@ export async function syncParticipantTeamEvent({
       const m = mergedScores[row.evidenceId];
       if (m) {
         mergedTotalScore = Math.min(MAX_SCORE, mergedTotalScore + Number(m.points || 0));
-        if (m.identificationCorrect) mergedCorrectCount += 1;
+        const verifiedSolved =
+          unionSolved.includes(row.evidenceId) &&
+          Boolean(m.solved && m.identificationCorrect && m.explanationCorrect);
+        if (verifiedSolved) mergedCorrectCount += 1;
         else mergedIncorrectCount += 1;
         mergedBreakdown.push({
           evidenceId: row.evidenceId,
           submitted: true,
           verdict: row.submitted ? row.verdict : undefined,
-          identificationCorrect: m.identificationCorrect,
-          explanationCorrect: m.explanationCorrect,
-          points: m.points,
+          identificationCorrect: row.submitted ? row.identificationCorrect : m.identificationCorrect,
+          explanationCorrect: row.submitted ? row.explanationCorrect : m.explanationCorrect,
+          solved: row.submitted ? Boolean(row.solved) : verifiedSolved,
+          points: row.submitted ? row.points : m.points,
         });
       } else {
         mergedBreakdown.push(row);
@@ -468,17 +517,14 @@ export async function syncParticipantTeamEvent({
       submittedCount: Math.min(MAX_MYSTERIES, Object.keys(mergedScores).length),
       correctCount: mergedCorrectCount,
       incorrectCount: mergedIncorrectCount,
-      completionPct: Math.min(
-        100,
-        Math.round((Object.keys(mergedScores).length / MAX_MYSTERIES) * 100)
-      ),
+      completionPct: mergedProgression.completionPct,
       breakdown: mergedBreakdown,
       progression: mergedProgression,
       newlyUnlocked,
       progressToken: mergedProgressToken,
     };
 
-    if (eventType === 'submit_final') {
+    if (mergedProgression.allSolved) {
       team.status = 'Completed';
       team.submittedAt = team.submittedAt || now;
       const startRef = team.startedAt || team.registeredAt || team.submittedAt;
@@ -486,13 +532,17 @@ export async function syncParticipantTeamEvent({
         1,
         Math.round((new Date(team.submittedAt).getTime() - new Date(startRef).getTime()) / 1000)
       );
-    } else if (team.status !== 'Completed') {
+    } else if (team.status === 'Completed') {
+      team.status = 'In Progress';
+      team.submittedAt = null;
+      team.durationSeconds = null;
+    } else {
       team.status = 'In Progress';
     }
   }
 
   const saved = await saveTeamRecord(team);
-  const progression = buildProgressionSnapshot(saved.solvedIds || []);
+  const progression = buildProgressionSnapshot(getVerifiedTeamSolvedIds(saved));
 
   return {
     ok: true,
@@ -599,6 +649,28 @@ export async function buildOrganizerAnalyticsSnapshot() {
     },
     leaderboard,
     teams: sorted,
+  };
+}
+
+export async function buildPublicLeaderboardSnapshot() {
+  const snapshot = await buildOrganizerAnalyticsSnapshot();
+  return {
+    generatedAt: snapshot.generatedAt,
+    leaderboard: snapshot.leaderboard.map((team) => ({
+      rank: team.rank,
+      teamName: team.teamName,
+      status: team.status,
+      score: team.score,
+      maxScore: team.maxScore,
+      badgesAchieved: {
+        count: team.badgesAchieved.count,
+        total: team.badgesAchieved.total,
+        ids: team.badgesAchieved.ids,
+        titles: team.badgesAchieved.titles,
+      },
+      durationSeconds: team.durationSeconds,
+      submittedAt: team.submittedAt,
+    })),
   };
 }
 

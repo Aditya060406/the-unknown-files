@@ -74,7 +74,7 @@ export function signProgressionState(solvedEvidenceIds) {
     .slice(0, MAX_MYSTERIES);
 
   const payload = Buffer.from(
-    JSON.stringify({ caseId: 'UF-047', solvedIds: cleanIds }),
+    JSON.stringify({ caseId: 'UF-047', version: 2, solvedIds: cleanIds }),
     'utf-8'
   ).toString('base64url');
 
@@ -106,7 +106,7 @@ export function verifyProgressionToken(token) {
 
   try {
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
-    if (parsed?.caseId !== 'UF-047' || !Array.isArray(parsed.solvedIds)) {
+    if (parsed?.caseId !== 'UF-047' || parsed.version !== 2 || !Array.isArray(parsed.solvedIds)) {
       return [];
     }
     return parsed.solvedIds
@@ -202,10 +202,11 @@ export function evaluateFindings(findingsInput, existingProgressToken = null) {
     );
     const expCorrect =
       idCorrect && sub.explanation.length >= 10 && matchedKeywords.length >= 1;
+    const solved = idCorrect && expCorrect;
 
     const points = (idCorrect ? 10 : 0) + (expCorrect ? 5 : 0);
     totalScore = Math.min(MAX_SCORE, totalScore + points);
-    if (idCorrect) {
+    if (solved) {
       correctCount += 1;
       if (updatedSolved.size < MAX_MYSTERIES) {
         updatedSolved.add(item.id);
@@ -220,6 +221,7 @@ export function evaluateFindings(findingsInput, existingProgressToken = null) {
       verdict: sub.verdict,
       identificationCorrect: idCorrect,
       explanationCorrect: expCorrect,
+      solved,
       points,
     });
   }
@@ -239,7 +241,7 @@ export function evaluateFindings(findingsInput, existingProgressToken = null) {
     totalItems: MAX_MYSTERIES,
     correctCount,
     incorrectCount,
-    completionPct: Math.min(100, Math.round((deduped.size / MAX_MYSTERIES) * 100)),
+    completionPct: progression.completionPct,
     breakdown,
     progression,
     newlyUnlocked,

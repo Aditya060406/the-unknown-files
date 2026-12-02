@@ -33,6 +33,7 @@ import { soundEngine } from './utils/soundEngine';
 import { moveFocusSpatially, useDeviceMode } from './utils/useDeviceMode';
 
 const FINDINGS_KEY = 'uf047_findings_v1';
+const REPORT_DRAFTS_KEY = 'uf047_report_drafts_v1';
 const INSPECTED_KEY = 'uf047_inspected_v1';
 const TOKEN_KEY = 'uf047_progress_token_v1';
 const TEAM_SESSION_KEY = 'uf047_team_session_v1';
@@ -64,6 +65,7 @@ export default function App() {
 
   const [inspectedIds, setInspectedIds] = useState(() => readStoredJson(INSPECTED_KEY, []));
   const [findings, setFindings] = useState(() => readStoredJson(FINDINGS_KEY, {}));
+  const [reportDrafts, setReportDrafts] = useState(() => readStoredJson(REPORT_DRAFTS_KEY, {}));
   const [teamSession, setTeamSession] = useState(() => readStoredJson(TEAM_SESSION_KEY, null));
   const [progressToken, setProgressToken] = useState(() => {
     if (typeof window === 'undefined') return '';
@@ -81,21 +83,25 @@ export default function App() {
 
   const [rewardToast, setRewardToast] = useState(null);
   const [doomsdayModalOpen, setDoomsdayModalOpen] = useState(false);
+  const completionShownRef = useRef(false);
 
   const clearParticipantLocalState = useCallback(() => {
     setTeamSession(null);
     setFindings({});
+    setReportDrafts({});
     setInspectedIds([]);
     setProgressToken('');
     setProgression(DEFAULT_PROGRESSION);
     progressionRef.current = DEFAULT_PROGRESSION;
-    setEvaluationResult(null);
     setRewardToast(null);
     setDoomsdayModalOpen(false);
+    completionShownRef.current = false;
+    setReportEvidenceId('E-01');
     setTabHistory(['overview']);
     try {
       localStorage.removeItem(TEAM_SESSION_KEY);
       localStorage.removeItem(FINDINGS_KEY);
+      localStorage.removeItem(REPORT_DRAFTS_KEY);
       localStorage.removeItem(INSPECTED_KEY);
       localStorage.removeItem(TOKEN_KEY);
     } catch {
@@ -104,8 +110,7 @@ export default function App() {
   }, []);
 
   const [preselectedEvidenceId, setPreselectedEvidenceId] = useState(null);
-  const [reportTargetId, setReportTargetId] = useState(null);
-  const [evaluationResult, setEvaluationResult] = useState(null);
+  const [reportEvidenceId, setReportEvidenceId] = useState('E-01');
 
   const [helpOpen, setHelpOpen] = useState(false);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
@@ -113,6 +118,14 @@ export default function App() {
   const { activeMode: deviceMode } = useDeviceMode();
 
   const activeTab = tabHistory[tabHistory.length - 1] || 'overview';
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(REPORT_DRAFTS_KEY, JSON.stringify(reportDrafts));
+    } catch {
+      // Drafts remain available for this session if storage is unavailable.
+    }
+  }, [reportDrafts]);
 
   const navigateToTab = useCallback((tabId) => {
     setTabHistory((prev) => {
@@ -236,6 +249,15 @@ export default function App() {
       }
     }
 
+    if (data.progression.allSolved) {
+      if (!completionShownRef.current) {
+        completionShownRef.current = true;
+        soundEngine.playDoomsdayActivation();
+        setDoomsdayModalOpen(true);
+      }
+      return;
+    }
+
     if (newly.length > 0) {
       const latest = newly[newly.length - 1];
       const xpGained = newly.length * 100;
@@ -244,20 +266,15 @@ export default function App() {
         Math.round((data.progression.xp / data.progression.maxXp) * 100)
       );
 
-      if (data.progression.allSolved) {
-        soundEngine.playDoomsdayActivation();
-        setDoomsdayModalOpen(true);
-      } else {
-        soundEngine.playAchievement();
-        setRewardToast({
-          key: `${latest.id}-${Date.now()}`,
-          achievement: latest,
-          xpGained,
-          rankTitle: data.progression.rank,
-          level: data.progression.level,
-          pct,
-        });
-      }
+      soundEngine.playAchievement();
+      setRewardToast({
+        key: `${latest.id}-${Date.now()}`,
+        achievement: latest,
+        xpGained,
+        rankTitle: data.progression.rank,
+        level: data.progression.level,
+        pct,
+      });
     }
   }, []);
 
@@ -282,10 +299,7 @@ export default function App() {
           // Ignore storage errors
         }
       }
-      if (session.progression) {
-        setProgression(session.progression);
-        progressionRef.current = session.progression;
-      }
+      if (session.progression) applyServerProgression(session);
       if (session.progressToken) {
         setProgressToken(session.progressToken);
         try {
@@ -295,7 +309,7 @@ export default function App() {
         }
       }
     },
-    []
+    [applyServerProgression]
   );
 
   const handleLogout = useCallback(() => {
@@ -409,6 +423,7 @@ export default function App() {
 
   // Reconcile persisted signed progression token with the server on load (anti-tamper)
   useEffect(() => {
+    if (teamSession?.teamToken) return undefined;
     let active = true;
     fetch('/api/progression', {
       method: 'POST',
@@ -418,21 +433,13 @@ export default function App() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!active || !data?.progression) return;
-        setProgression(data.progression);
-        if (data.progressToken) {
-          setProgressToken(data.progressToken);
-          try {
-            localStorage.setItem(TOKEN_KEY, data.progressToken);
-          } catch {
-            // Ignore storage errors
-          }
-        }
+        applyServerProgression(data);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, []);
+  }, [teamSession?.teamToken, applyServerProgression]);
 
   // Note: applyServerProgression was moved above handleRegisteredTeam; remove duplicate block here
 
@@ -448,7 +455,7 @@ export default function App() {
 
   const handleOpenReportFor = useCallback(
     (evidenceId) => {
-      setReportTargetId(evidenceId);
+      setReportEvidenceId(evidenceId);
       navigateToTab('report');
     },
     [navigateToTab]
@@ -456,51 +463,66 @@ export default function App() {
 
   const handleSaveFinding = useCallback(
     async (finding) => {
-      const nextFindings = {
+      const findingDraft = { ...finding };
+      delete findingDraft.evaluation;
+      const draftFindings = {
         ...findings,
-        [finding.evidenceId]: finding,
+        [finding.evidenceId]: findingDraft,
       };
+      setFindings(draftFindings);
+      try {
+        localStorage.setItem(FINDINGS_KEY, JSON.stringify(draftFindings));
+      } catch {
+        // Ignore storage errors
+      }
+
+      let evaluation;
+      if (teamSession?.teamToken) {
+        const data = await syncTeamEvent({
+          eventType: 'save_finding',
+          findings: [findingDraft],
+          progressToken,
+        });
+        evaluation = data?.evaluation;
+      } else {
+        try {
+          const res = await fetch('/api/score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              findings: [findingDraft],
+              progressToken,
+            }),
+          });
+          if (res.ok) evaluation = await res.json();
+        } catch {
+          return null;
+        }
+      }
+
+      if (!evaluation) return null;
+      const result = evaluation.breakdown?.find((row) => row.evidenceId === finding.evidenceId);
+      const verifiedFinding = { ...findingDraft, evaluation: result };
+      const nextFindings = { ...draftFindings, [finding.evidenceId]: verifiedFinding };
       setFindings(nextFindings);
       try {
         localStorage.setItem(FINDINGS_KEY, JSON.stringify(nextFindings));
       } catch {
         // Ignore storage errors
       }
-
-      if (teamSession?.teamToken) {
-        const data = await syncTeamEvent({
-          eventType: 'save_finding',
-          findings: nextFindings,
-          progressToken,
-        });
-        if (data?.evaluation) {
-          applyServerProgression(data.evaluation);
-        }
-        return;
-      }
-
-      try {
-        const res = await fetch('/api/score', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            findings: [finding],
-            progressToken,
-          }),
-        });
-        const data = await res.json();
-        if (res.ok) {
-          applyServerProgression(data);
-        }
-      } catch {
-        // Offline/network fallback preserves draft locally
-      }
+      applyServerProgression(evaluation);
+      return evaluation;
     },
     [findings, progressToken, applyServerProgression, teamSession?.teamToken, syncTeamEvent]
   );
 
   const handleDeleteFinding = useCallback(
     (evidenceId) => {
+      setReportDrafts((prev) => {
+        const next = { ...prev };
+        delete next[evidenceId];
+        return next;
+      });
       const nextFindings = { ...findings };
       delete nextFindings[evidenceId];
       setFindings(nextFindings);
@@ -517,41 +539,6 @@ export default function App() {
     [findings, syncTeamEvent]
   );
 
-  const handleFinalSubmit = useCallback(async () => {
-    if (teamSession?.teamToken) {
-      const data = await syncTeamEvent({
-        eventType: 'submit_final',
-        findings,
-        progressToken,
-      });
-      if (data?.evaluation) {
-        soundEngine.playSuccess();
-        setEvaluationResult(data.evaluation);
-        applyServerProgression(data.evaluation);
-        return;
-      }
-    }
-
-    try {
-      const res = await fetch('/api/score', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          findings: Object.values(findings),
-          progressToken,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        soundEngine.playSuccess();
-        setEvaluationResult(data);
-        applyServerProgression(data);
-      }
-    } catch {
-      soundEngine.playAlert();
-    }
-  }, [findings, progressToken, applyServerProgression, teamSession?.teamToken, syncTeamEvent]);
-
   // Global keyboard & TV remote D-pad navigation
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -559,7 +546,7 @@ export default function App() {
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 
       if (e.key === 'Escape') {
-        if (doomsdayModalOpen) setDoomsdayModalOpen(false);
+        if (doomsdayModalOpen) return;
         else if (helpOpen) setHelpOpen(false);
         else if (leaderboardOpen) setLeaderboardOpen(false);
         return;
@@ -787,7 +774,7 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-3">
                 <p className="text-[13px] text-ink-3">
                   {CASE_META.caseId} / {activeLabel}
-                  {evaluationResult ? ' · Report sent' : ''}
+                  {progression.allSolved ? ' · Report complete' : ''}
                 </p>
                 <CornerLogos />
               </div>
@@ -806,7 +793,7 @@ export default function App() {
                 onNavigate={handleNavigate}
                 inspectedIds={inspectedIds}
                 findings={findings}
-                submittedFinal={Boolean(evaluationResult)}
+                submittedFinal={progression.allSolved}
                 progression={progression}
               />
             )}
@@ -831,14 +818,15 @@ export default function App() {
             {activeTab === 'report' && (
               <InvestigationReport
                 findings={findings}
+                drafts={reportDrafts}
+                onChangeDraft={(id, draft) =>
+                  setReportDrafts((prev) => ({ ...prev, [id]: draft }))
+                }
                 onSaveFinding={handleSaveFinding}
                 onDeleteFinding={handleDeleteFinding}
-                preselectedId={reportTargetId}
-                onClearPreselected={() => setReportTargetId(null)}
-                evaluationResult={evaluationResult}
-                onFinalSubmit={handleFinalSubmit}
-                onResetReport={() => setEvaluationResult(null)}
-                onBackToOverview={() => navigateToTab('overview')}
+                evidenceId={reportEvidenceId}
+                onSelectEvidence={setReportEvidenceId}
+                onBackToEvidence={() => navigateToTab('evidence')}
                 progression={progression}
               />
             )}
@@ -890,7 +878,6 @@ export default function App() {
         rewardToast={rewardToast}
         onDismissToast={() => setRewardToast(null)}
         doomsdayModalOpen={doomsdayModalOpen}
-        onCloseDoomsdayModal={() => setDoomsdayModalOpen(false)}
         progression={progression}
       />
 

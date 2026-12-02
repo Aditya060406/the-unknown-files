@@ -1,52 +1,28 @@
-import { useEffect, useState } from 'react';
-import { Pencil, Send, ShieldCheck, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import { EVIDENCE_ITEMS } from '../data/caseData';
 import { DEFAULT_PROGRESSION, MAX_MYSTERIES } from '../data/achievements';
 import { soundEngine } from '../utils/soundEngine';
 
 export default function InvestigationReport({
   findings,
+  drafts,
+  onChangeDraft,
   onSaveFinding,
   onDeleteFinding,
-  preselectedId,
-  onClearPreselected,
-  evaluationResult,
-  onFinalSubmit,
-  onResetReport,
-  onBackToOverview,
+  evidenceId,
+  onSelectEvidence,
+  onBackToEvidence,
   progression = DEFAULT_PROGRESSION,
 }) {
-  const [evidenceId, setEvidenceId] = useState(preselectedId || 'E-01');
-  const [verdict, setVerdict] = useState('suspicious');
-  const [explanation, setExplanation] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
-  const [submittingFinal, setSubmittingFinal] = useState(false);
-
-  useEffect(() => {
-    if (preselectedId) {
-      setEvidenceId(preselectedId);
-      const existing = findings[preselectedId];
-      if (existing) {
-        setVerdict(existing.verdict);
-        setExplanation(existing.explanation);
-      } else {
-        setVerdict('suspicious');
-        setExplanation('');
-      }
-      onClearPreselected?.();
-    }
-  }, [preselectedId, findings, onClearPreselected]);
+  const [submitting, setSubmitting] = useState(false);
+  const currentDraft = drafts[evidenceId] || findings[evidenceId];
+  const verdict = currentDraft?.verdict || 'suspicious';
+  const explanation = currentDraft?.explanation || '';
 
   const handleEvidenceChange = (newId) => {
-    setEvidenceId(newId);
-    const existing = findings[newId];
-    if (existing) {
-      setVerdict(existing.verdict);
-      setExplanation(existing.explanation);
-    } else {
-      setVerdict('suspicious');
-      setExplanation('');
-    }
+    onSelectEvidence(newId);
     setStatusMessage('');
   };
 
@@ -59,102 +35,40 @@ export default function InvestigationReport({
     (progression.solvedIds?.length || 0) >= MAX_MYSTERIES;
   const blockedByLimit = reachedCap || solvedCapReached;
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     if (blockedByLimit) {
       soundEngine.playAlert();
       setStatusMessage(
-        'You can only choose 3 mysteries out of 7. Remove one saved finding first or send your final report.'
+        'You can report up to 3 mysteries. Remove an incorrect finding first to choose another.'
       );
       return;
     }
-    if (explanation.trim().length < 8) {
+    if (explanation.trim().length < 10) {
       soundEngine.playAlert();
-      setStatusMessage('The explanation is too short. Write what is incorrect and why.');
+      setStatusMessage('The explanation needs at least 10 characters. Write what is incorrect and why.');
       return;
     }
 
-    soundEngine.playSuccess();
-    onSaveFinding({
+    setSubmitting(true);
+    setStatusMessage('Checking your finding with the server...');
+    const result = await onSaveFinding({
       evidenceId,
       verdict,
       explanation: explanation.trim(),
       updatedAt: new Date().toISOString(),
     });
-    setStatusMessage(`Finding for ${evidenceId} saved. You can change it until you send the report.`);
-  };
-
-  const handleFinalSubmit = async () => {
-    const entries = Object.values(findings);
-    if (entries.length === 0) {
+    setSubmitting(false);
+    const answer = result?.breakdown?.find((row) => row.evidenceId === evidenceId);
+    if (!answer) {
       soundEngine.playAlert();
-      setStatusMessage('Record 1 to 3 findings before you send the report.');
+      setStatusMessage('The server could not verify this finding. Your answer is saved locally; try again.');
       return;
     }
-
-    setSubmittingFinal(true);
-    soundEngine.playTransition();
-    await onFinalSubmit();
-    setSubmittingFinal(false);
-  };
-
-  if (evaluationResult) {
-    const rows = [
-      ['Total score', `${evaluationResult.totalScore} of ${evaluationResult.maxScore}`],
-      ['Mysteries reported', `${evaluationResult.submittedCount} of ${MAX_MYSTERIES}`],
-      ['Badges achieved', `${progression.completedCount} of 3`],
-      ['Correct verdicts', evaluationResult.correctCount],
-      ['Incorrect verdicts', evaluationResult.incorrectCount],
-      ['Investigator rank', `Level ${progression.level} · ${progression.rank}`],
-      ['Total XP', `${progression.xp} of ${progression.maxXp} XP`],
-    ];
-
-    return (
-      <div className="mx-auto max-w-3xl space-y-6">
-        <section className="panel overflow-hidden">
-          <img src="/assets/dimensional-portal.jpg" alt="" className="h-40 w-full object-cover" />
-          <div className="border-y border-line p-4">
-            <h2 className="text-2xl font-semibold">Report received</h2>
-            <p className="mt-1 text-sm text-ink-3">Case UF-047. This is your result.</p>
-          </div>
-          <dl className="fields">
-            {rows.map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd className="font-semibold">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        <p className="note">Your team score and badge achievements have been recorded by the server.</p>
-
-        <div className="flex flex-wrap gap-2">
-          {onBackToOverview && (
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                onBackToOverview();
-              }}
-              className="btn"
-            >
-              Return to the Overview
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              onResetReport();
-            }}
-            className="btn btn-primary"
-          >
-            Change findings and send again
-          </button>
-        </div>
-      </div>
-    );
+    soundEngine.playSuccess();
+    setStatusMessage(answer.solved
+      ? `Correct — ${evidenceId} is verified.`
+      : `Not correct yet — ${evidenceId} did not pass all answer checks.`);
   }
 
   return (
@@ -162,7 +76,7 @@ export default function InvestigationReport({
       <div className="page-head">
         <div>
           <h2>Report (Pick Any 3 of 7)</h2>
-          <p>Solve any 3 mysteries of your choice out of E-01–E-07, then send the final report to record your team&apos;s completion time.</p>
+          <p>Report up to 3 mysteries individually. Each answer is checked by the server before it can count toward your badges.</p>
         </div>
         <p className="font-mono text-sm">
           Chosen: {Math.min(MAX_MYSTERIES, loggedList.length)} / {MAX_MYSTERIES} · Badges: {progression.completedCount}/3
@@ -202,7 +116,8 @@ export default function InvestigationReport({
                     aria-pressed={verdict === value}
                     onClick={() => {
                       soundEngine.playClick();
-                      setVerdict(value);
+                      onChangeDraft(evidenceId, { verdict: value, explanation });
+                      setStatusMessage('');
                     }}
                     className={`btn !min-h-10 ${verdict === value ? 'btn-primary' : ''}`}
                   >
@@ -218,12 +133,15 @@ export default function InvestigationReport({
                 id="finding-explanation"
                 rows={5}
                 value={explanation}
-                onChange={(e) => setExplanation(e.target.value)}
+                onChange={(e) => {
+                  onChangeDraft(evidenceId, { verdict, explanation: e.target.value });
+                  setStatusMessage('');
+                }}
                 aria-describedby="explanation-help"
                 className="input"
               />
               <p id="explanation-help" className="mt-1 text-[13px] text-ink-3">
-                Write the exact detail that is incorrect and why. To get explanation points, use 10 or more characters.
+                Write the exact detail that is incorrect and why. The server requires at least 10 characters and a matching clue keyword.
               </p>
             </div>
 
@@ -231,12 +149,25 @@ export default function InvestigationReport({
 
             {blockedByLimit && (
               <p role="status" className="note !border-warn/50 !text-warn">
-                Maximum 3 mysteries reached ({progression.completedCount}/3 badges). Remove a saved draft or click &quot;Send the final report&quot; to finalize your team&apos;s time.
+                Maximum 3 mysteries reached ({progression.completedCount}/3 verified). Remove an incorrect finding to choose another.
               </p>
             )}
 
-            <button type="submit" disabled={blockedByLimit} className="btn btn-primary">
-              {findings[evidenceId] ? `Update finding ${evidenceId}` : `Save finding ${evidenceId}`}
+            {findings[evidenceId]?.evaluation && onBackToEvidence && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  onBackToEvidence();
+                }}
+                className="btn"
+              >
+                Back to evidence
+              </button>
+            )}
+
+            <button type="submit" disabled={blockedByLimit || submitting} className="btn btn-primary">
+              {submitting ? 'Checking answer...' : `Report finding ${evidenceId}`}
             </button>
           </div>
         </form>
@@ -248,11 +179,15 @@ export default function InvestigationReport({
           ) : (
             loggedList.map((entry) => {
               const isSolved = progression.solvedIds?.includes(entry.evidenceId);
+              const isAnswerCorrect = entry.evaluation?.solved;
               return (
                 <div key={entry.evidenceId} className="border-b border-line px-4 py-3">
                   <div className="flex items-center gap-2">
                     <span className="etag">{entry.evidenceId}</span>
                     <span className="text-[13px] capitalize text-ink-2">{entry.verdict}</span>
+                    <span className={`font-mono text-[11px] ${isAnswerCorrect ? 'text-ok' : 'text-warn'}`}>
+                      {entry.evaluation ? (isAnswerCorrect ? 'Correct' : 'Not correct yet') : 'Not reported'}
+                    </span>
                     {isSolved && (
                       <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-ok">
                         <ShieldCheck className="h-3.5 w-3.5" />
@@ -284,17 +219,6 @@ export default function InvestigationReport({
               );
             })
           )}
-          <div className="p-4">
-            <button
-              type="button"
-              disabled={submittingFinal || loggedList.length === 0}
-              onClick={handleFinalSubmit}
-              className="btn btn-primary !min-h-10 w-full"
-            >
-              <Send />
-              <span>{submittingFinal ? 'Checking the report...' : 'Send the final report'}</span>
-            </button>
-          </div>
         </section>
       </div>
     </div>

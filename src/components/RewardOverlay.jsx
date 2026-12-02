@@ -7,7 +7,6 @@ export default function RewardOverlay({
   rewardToast,
   onDismissToast,
   doomsdayModalOpen,
-  onCloseDoomsdayModal,
   progression,
 }) {
   useEffect(() => {
@@ -92,7 +91,7 @@ export default function RewardOverlay({
         )}
       </AnimatePresence>
 
-      {/* Final Doomsday Protocol Culmination Modal */}
+      {/* Round completion screen */}
       <AnimatePresence>
         {doomsdayModalOpen && (
           <motion.div
@@ -100,26 +99,48 @@ export default function RewardOverlay({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
-            onClick={onCloseDoomsdayModal}
           >
             <motion.div
               initial={{ scale: 0.94, y: 14, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               transition={{ duration: 0.35 }}
-              onClick={(e) => e.stopPropagation()}
               role="dialog"
               aria-modal="true"
-              aria-label="Doomsday Protocol Activated"
+              aria-label="Round 1 completed"
               className="relative w-full max-w-xl overflow-hidden rounded-xl border border-accent/70 bg-[#060c0b] p-6 text-center shadow-[0_24px_70px_rgba(0,0,0,0.85)] sm:p-8"
             >
+              <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                {Array.from({ length: 28 }, (_, index) => (
+                  <motion.span
+                    key={index}
+                    className="absolute top-0 z-10 h-3 w-1.5 rounded-sm"
+                    style={{
+                      left: `${(index * 37) % 100}%`,
+                      backgroundColor: ['#2ee6a0', '#ff6b6b', '#f4c95d', '#70b7ff'][index % 4],
+                    }}
+                    animate={{
+                      y: [-12, 480],
+                      x: [0, index % 2 ? 24 : -24],
+                      rotate: [0, 360],
+                      opacity: [1, 1, 0],
+                    }}
+                    transition={{
+                      duration: 2.4 + (index % 5) * 0.35,
+                      delay: (index % 7) * 0.16,
+                      repeat: Infinity,
+                      ease: 'linear',
+                    }}
+                  />
+                ))}
+              </div>
               <div
                 className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-25"
                 style={{ backgroundImage: "url('/assets/sovereign-silhouette.jpg')" }}
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-[#060c0b]/85 to-[#060c0b]" />
 
-              <div className="relative z-10 flex flex-col items-center">
+              <div className="relative z-20 flex flex-col items-center">
                 <div className="inline-flex items-center gap-2 rounded border border-[#ff6b6b]/55 bg-[#3c0000]/55 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-[#ffa3a3]">
                   <ShieldAlert className="h-3.5 w-3.5" />
                   <span>FINAL CLEARANCE ACHIEVED</span>
@@ -130,15 +151,15 @@ export default function RewardOverlay({
                 </div>
 
                 <h2 className="mt-5 font-display text-2xl font-bold tracking-wider text-ink sm:text-3xl">
-                  DOOMSDAY PROTOCOL: ACTIVATED
+                  Round 1 Completed!
                 </h2>
 
                 <p className="mt-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-                  FINAL BADGE UNLOCKED: DOOMSDAY PROTOCOL (3/3)
+                  THREE DISTINCT FINDINGS VERIFIED
                 </p>
 
                 <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-2">
-                  THREE SIGNALS VERIFIED. THE ARCHIVE HAS BEEN EXPOSED.
+                  Excellent work. Your team has verified all three findings and completed the investigation.
                 </p>
 
                 <div className="mt-6 grid w-full grid-cols-3 gap-2 rounded border border-line-strong bg-black/60 p-3 font-mono text-xs">
@@ -158,13 +179,12 @@ export default function RewardOverlay({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={onCloseDoomsdayModal}
+                <a
+                  href="https://webquest-round2.vercel.app/"
                   className="btn btn-primary mt-6 !min-h-11 !px-6"
                 >
-                  Continue Investigation Review
-                </button>
+                  Go to Round 2
+                </a>
               </div>
             </motion.div>
           </motion.div>
