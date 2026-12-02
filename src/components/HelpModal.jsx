@@ -17,15 +17,15 @@ export default function HelpModal({ isOpen, onClose, onReplayIntro, deviceMode =
 
         <div className="space-y-4 p-4">
           <ol className={`${section} list-decimal space-y-2 pl-5`}>
-            <li>Open the Evidence Room. Examine items E-01 to E-07.</li>
+            <li>Open the Evidence Room. Inspect items E-01 to E-07 and pick any 3 mysteries to solve.</li>
             <li>Open Personnel. Compare badges, dates and nodes.</li>
             <li>Open all five pages of the Web Archive. Examine the links and the security seal.</li>
-            <li>Open the Report. Record a verdict and an explanation for each item.</li>
-            <li>Send the final report.</li>
+            <li>Open the Report. Record a verdict and an explanation for your 3 chosen mysteries.</li>
+            <li>Send the final report to lock your completion time and earn all 3 badges.</li>
           </ol>
           <p className="note">You do not need programs or hacking tools. Read the records and compare them.</p>
           <p className={section}>
-            You get 10 points for each correct verdict. You get 5 more points for a correct explanation. The maximum is 105 points.
+            You get 10 points for each correct verdict and 5 more points for a correct explanation across 3 chosen mysteries (45 points max, 3 badges / 300 XP). Winners are ranked by badges achieved and fastest time taken.
           </p>
           <div>
             <h4 className="text-sm font-semibold">Layouts: the site selects one automatically (now: {deviceMode})</h4>

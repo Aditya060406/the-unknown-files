@@ -40,12 +40,27 @@ export default function AchievementBadge({ id, unlocked = false, size = 'md', is
           strokeDasharray={unlocked ? undefined : '3 3'}
         />
 
-        {id === 'E-01' && (
+        {(id === 'E-01' || id === 'B-01') && (
           <g stroke={strokePrimary} strokeWidth="2" fill="none">
             <circle cx="32" cy="32" r="11" />
             <line x1="16" y1="32" x2="25" y2="32" stroke={strokeSecondary} />
             <line x1="39" y1="32" x2="48" y2="32" stroke={strokeSecondary} />
             <circle cx="32" cy="32" r="3" fill={strokePrimary} />
+          </g>
+        )}
+
+        {(id === 'E-04' || id === 'B-02') && (
+          <g stroke={strokePrimary} strokeWidth="2" fill="none">
+            <polyline points="15,34 23,34 27,21 33,43 38,26 42,34 49,34" />
+            <rect x="17" y="17" width="30" height="30" rx="2" stroke={strokeSecondary} strokeWidth="1.2" />
+          </g>
+        )}
+
+        {(id === 'DOOMSDAY' || id === 'B-03') && (
+          <g stroke={strokePrimary} strokeWidth="2" fill="none">
+            <circle cx="32" cy="32" r="14" strokeDasharray="5 3" />
+            <polygon points="32,17 44,39 20,39" stroke={strokeSecondary} />
+            <circle cx="32" cy="33" r="3.5" fill={unlocked ? '#ff6b6b' : strokePrimary} stroke="none" />
           </g>
         )}
 
@@ -62,13 +77,6 @@ export default function AchievementBadge({ id, unlocked = false, size = 'md', is
             <circle cx="32" cy="25" r="6" />
             <path d="M21 44 C21 35 43 35 43 44" />
             <line x1="20" y1="20" x2="44" y2="44" stroke="#ff6b6b" strokeWidth="2" />
-          </g>
-        )}
-
-        {id === 'E-04' && (
-          <g stroke={strokePrimary} strokeWidth="2" fill="none">
-            <polyline points="15,34 23,34 27,21 33,43 38,26 42,34 49,34" />
-            <rect x="17" y="17" width="30" height="30" rx="2" stroke={strokeSecondary} strokeWidth="1.2" />
           </g>
         )}
 
@@ -93,14 +101,6 @@ export default function AchievementBadge({ id, unlocked = false, size = 'md', is
             <polygon points="32,14 48,32 32,50 16,32" stroke={strokeSecondary} />
             <circle cx="32" cy="32" r="7" />
             <circle cx="32" cy="32" r="2.5" fill={strokePrimary} />
-          </g>
-        )}
-
-        {id === 'DOOMSDAY' && (
-          <g stroke={strokePrimary} strokeWidth="2" fill="none">
-            <circle cx="32" cy="32" r="14" strokeDasharray="5 3" />
-            <polygon points="32,17 44,39 20,39" stroke={strokeSecondary} />
-            <circle cx="32" cy="33" r="3.5" fill={unlocked ? '#ff6b6b' : strokePrimary} stroke="none" />
           </g>
         )}
       </svg>

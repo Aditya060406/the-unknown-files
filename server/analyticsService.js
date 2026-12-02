@@ -11,13 +11,15 @@ import {
 import { signTeamToken, verifyTeamToken } from './auth.js';
 import {
   ACHIEVEMENTS,
+  MAX_BADGES,
+  MAX_MYSTERIES,
+  MAX_SCORE,
   buildProgressionSnapshot,
   evaluateFindings,
   signProgressionState,
 } from './evaluator.js';
 
-const EVIDENCE_IDS = ACHIEVEMENTS.map((a) => a.id);
-const ACHIEVEMENT_MAP = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
+const EVIDENCE_IDS = ['E-01', 'E-02', 'E-03', 'E-04', 'E-05', 'E-06', 'E-07'];
 
 function formatRosterSummary(leaderName, memberRoster, fallbackMembers = '') {
   const parts = [];
@@ -34,18 +36,27 @@ function formatRosterSummary(leaderName, memberRoster, fallbackMembers = '') {
   return fallbackMembers || '';
 }
 
-function buildBadgesAchieved(solvedIds = []) {
-  const clean = Array.isArray(solvedIds) ? solvedIds : [];
-  const items = clean
-    .map((id) => ACHIEVEMENT_MAP[id])
-    .filter(Boolean)
-    .map((a) => ({ id: a.id, title: a.title }));
+function buildBadgesAchieved(solvedEvidenceIds = []) {
+  const cleanEvidence = Array.from(
+    new Set(
+      (Array.isArray(solvedEvidenceIds) ? solvedEvidenceIds : [])
+        .map((id) => String(id).trim().toUpperCase())
+        .filter((id) => EVIDENCE_IDS.includes(id))
+    )
+  )
+    .sort()
+    .slice(0, MAX_MYSTERIES);
+
+  const count = Math.min(MAX_BADGES, cleanEvidence.length);
+  const unlockedBadges = ACHIEVEMENTS.filter((a) => a.tier <= count);
+
   return {
-    count: items.length,
-    total: ACHIEVEMENTS.length,
-    ids: items.map((i) => i.id),
-    titles: items.map((i) => `${i.id}: ${i.title}`),
-    allSolved: items.length === ACHIEVEMENTS.length,
+    count,
+    total: MAX_BADGES,
+    ids: unlockedBadges.map((b) => b.id),
+    titles: unlockedBadges.map((b) => `${b.id}: ${b.title}`),
+    solvedMysteries: cleanEvidence,
+    allSolved: count >= MAX_BADGES,
   };
 }
 
@@ -101,7 +112,7 @@ function sanitizeTeamForOrganizer(team) {
     inspectedIds: team.inspectedIds || [],
     inspectionLog: team.inspectionLog || [],
     itemScores: cleanScores,
-    solvedIds: badges.ids,
+    solvedIds: badges.solvedMysteries,
     badgesAchieved: badges,
     totalScore: Number(team.totalScore || 0),
     correctCount: Number(team.correctCount || 0),
@@ -373,14 +384,20 @@ export async function syncParticipantTeamEvent({
       ? Object.values(findings)
       : [];
 
-    const existingTeamToken = signProgressionState(team.solvedIds || []);
+    const previousSolvedList = Array.isArray(team.solvedIds)
+      ? team.solvedIds.slice(0, MAX_MYSTERIES)
+      : [];
+    const existingTeamToken = signProgressionState(previousSolvedList);
     evaluation = evaluateFindings(findingsArray, existingTeamToken);
 
-    // Do NOT store participant written answer text on server; keep only badge/point state
-    // Merge per evidence ID so teammates solving different items concurrently never clobber one another
+    // Do NOT store participant written answer text on server; keep only up to 3 chosen mysteries
     const mergedScores = { ...(team.itemScores || {}) };
     for (const row of evaluation.breakdown) {
       if (!row.submitted) continue;
+      const alreadyTracked = Boolean(mergedScores[row.evidenceId]);
+      if (!alreadyTracked && Object.keys(mergedScores).length >= MAX_MYSTERIES) {
+        continue;
+      }
       const prev = mergedScores[row.evidenceId];
       const nextSolved = Boolean(row.identificationCorrect && row.explanationCorrect);
       const prevPoints = Number(prev?.points || 0);
@@ -397,10 +414,12 @@ export async function syncParticipantTeamEvent({
 
     const unionSolved = Array.from(
       new Set([
-        ...(team.solvedIds || []),
+        ...previousSolvedList,
         ...(evaluation.progression?.solvedIds || []),
       ])
-    ).sort();
+    )
+      .sort()
+      .slice(0, MAX_MYSTERIES);
 
     let mergedTotalScore = 0;
     let mergedCorrectCount = 0;
@@ -410,7 +429,7 @@ export async function syncParticipantTeamEvent({
     for (const row of evaluation.breakdown) {
       const m = mergedScores[row.evidenceId];
       if (m) {
-        mergedTotalScore += Number(m.points || 0);
+        mergedTotalScore = Math.min(MAX_SCORE, mergedTotalScore + Number(m.points || 0));
         if (m.identificationCorrect) mergedCorrectCount += 1;
         else mergedIncorrectCount += 1;
         mergedBreakdown.push({
@@ -434,18 +453,28 @@ export async function syncParticipantTeamEvent({
     team.solvedIds = unionSolved;
     team.xp = unionSolved.length * 100;
 
+    const prevBadgeCount = Math.min(MAX_BADGES, previousSolvedList.length);
     const mergedProgression = buildProgressionSnapshot(unionSolved);
     const mergedProgressToken = signProgressionState(unionSolved);
+    const newlyUnlocked = ACHIEVEMENTS.filter(
+      (a) => a.tier > prevBadgeCount && a.tier <= mergedProgression.completedCount
+    );
 
     evaluation = {
       ...evaluation,
       totalScore: mergedTotalScore,
-      submittedCount: Object.keys(mergedScores).length,
+      maxScore: MAX_SCORE,
+      totalItems: MAX_MYSTERIES,
+      submittedCount: Math.min(MAX_MYSTERIES, Object.keys(mergedScores).length),
       correctCount: mergedCorrectCount,
       incorrectCount: mergedIncorrectCount,
-      completionPct: Math.round((Object.keys(mergedScores).length / EVIDENCE_IDS.length) * 100),
+      completionPct: Math.min(
+        100,
+        Math.round((Object.keys(mergedScores).length / MAX_MYSTERIES) * 100)
+      ),
       breakdown: mergedBreakdown,
       progression: mergedProgression,
+      newlyUnlocked,
       progressToken: mergedProgressToken,
     };
 
@@ -481,24 +510,25 @@ export function sortLeaderboardTeams(teams) {
     const bDone = Boolean(b.submittedAt || b.status === 'Completed');
     if (aDone !== bDone) return aDone ? -1 : 1;
 
-    const aBadges = Array.isArray(a.solvedIds) ? a.solvedIds.length : 0;
-    const bBadges = Array.isArray(b.solvedIds) ? b.solvedIds.length : 0;
+    // 1. Highest number of badges achieved (max 3)
+    const aBadges = a.badgesAchieved?.count ?? (Array.isArray(a.solvedIds) ? Math.min(MAX_BADGES, a.solvedIds.length) : 0);
+    const bBadges = b.badgesAchieved?.count ?? (Array.isArray(b.solvedIds) ? Math.min(MAX_BADGES, b.solvedIds.length) : 0);
     if (bBadges !== aBadges) return bBadges - aBadges;
 
+    // 2. Higher total score (max 45)
     if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
 
-    // Ascending submission timestamp so earliest submitter wins ties
+    // 3. Fastest completion time taken (ascending)
+    const aHasDur = typeof a.durationSeconds === 'number';
+    const bHasDur = typeof b.durationSeconds === 'number';
+    if (aHasDur && bHasDur && a.durationSeconds !== b.durationSeconds) {
+      return a.durationSeconds - b.durationSeconds;
+    }
+
+    // 4. Earliest submission timestamp (ascending)
     if (a.submittedAt && b.submittedAt) {
       const diff = new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime();
       if (diff !== 0) return diff;
-    }
-
-    if (
-      typeof a.durationSeconds === 'number' &&
-      typeof b.durationSeconds === 'number' &&
-      a.durationSeconds !== b.durationSeconds
-    ) {
-      return a.durationSeconds - b.durationSeconds;
     }
 
     return new Date(a.registeredAt).getTime() - new Date(b.registeredAt).getTime();
@@ -543,7 +573,7 @@ export async function buildOrganizerAnalyticsSnapshot() {
     memberRoster: team.memberRoster,
     status: team.status,
     score: team.totalScore,
-    maxScore: 105,
+    maxScore: MAX_SCORE,
     xp: team.xp,
     badgesAchieved: team.badgesAchieved,
     inspectedCount: team.inspectedIds.length,
@@ -621,8 +651,8 @@ export async function buildCsvExport(type, teamId = '') {
           ['Currently Active Teams', s.currentlyActiveTeams],
           ['Completed Teams', s.completedTeams],
           ['Teams Yet To Start', s.teamsYetToStart],
-          ['Average Score (out of 105)', s.averageScore],
-          ['Highest Score (out of 105)', s.highestScore],
+          ['Average Score (out of 45)', s.averageScore],
+          ['Highest Score (out of 45)', s.highestScore],
           ['Average Completion Time', formatDurationText(s.averageCompletionTimeSeconds)],
           ['Fastest Completion Time', formatDurationText(s.fastestCompletionTimeSeconds)],
         ]
@@ -640,13 +670,12 @@ export async function buildCsvExport(type, teamId = '') {
           'Team Name',
           'Leader',
           'Members',
-          'Badges Achieved Count',
-          'Badges Achieved List',
-          'XP',
-          'Score',
-          'Max Score',
-          'Completion Time',
+          'Badges Achieved (Max 3)',
+          'Badges List',
+          'Solved Mysteries (of 7)',
+          'Time Taken',
           'Duration Seconds',
+          'Score (Max 45)',
           'Status',
           'Submission Timestamp (UTC)',
         ],
@@ -658,11 +687,10 @@ export async function buildCsvExport(type, teamId = '') {
           row.members,
           row.badgesAchieved.count,
           row.badgesAchieved.titles.join(' | '),
-          row.xp,
-          row.score,
-          row.maxScore,
+          (row.badgesAchieved.solvedMysteries || []).join(', '),
           formatDurationText(row.durationSeconds),
           row.durationSeconds ?? '',
+          row.score,
           row.status,
           row.submittedAt || '',
         ])
@@ -716,14 +744,12 @@ export async function buildCsvExport(type, teamId = '') {
           'Submission Timestamp',
           'Duration',
           'Evidence ID',
-          'Badge Title',
-          'Badge Achieved',
+          'Mystery Solved',
           'Inspected',
           'Points (Max 15)',
         ],
         EVIDENCE_IDS.map((id) => {
           const itemScore = team.itemScores?.[id];
-          const badge = ACHIEVEMENT_MAP[id];
           const achieved = team.solvedIds.includes(id);
           return [
             team.teamId,
@@ -737,7 +763,6 @@ export async function buildCsvExport(type, teamId = '') {
             team.submittedAt || '',
             formatDurationText(team.durationSeconds),
             id,
-            badge?.title || '',
             achieved ? 'Yes' : 'No',
             team.inspectedIds.includes(id) ? 'Yes' : 'No',
             itemScore?.points ?? 0,

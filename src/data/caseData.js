@@ -12,10 +12,10 @@ export const CASE_META = {
   briefing:
     'We found a restricted digital archive with records from an unknown organization. First checks show that a person changed some records. Examine the archive. Find the information that you cannot trust.',
   objectives: [
-    'Examine all seven evidence items, E-01 to E-07.',
+    'Inspect the evidence items (E-01 to E-07) and pick any 3 mysteries to solve.',
     'Compare the Personnel records with the Web Archive.',
-    'Examine addresses, company data, times, certificates, links and photos.',
-    'In the Report, give a verdict and a reason for each evidence ID.',
+    'Verify addresses, company data, times, certificates, links, or photos for your 3 chosen mysteries.',
+    'Record your 3 findings in Report and send the final report to lock your time and earn all 3 badges.',
   ],
 };
 

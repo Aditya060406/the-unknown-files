@@ -7,14 +7,14 @@ export default function ProgressionPanel({ progression = DEFAULT_PROGRESSION, on
   const pct = Math.min(100, Math.round((progression.xp / progression.maxXp) * 100));
 
   return (
-    <section className="panel overflow-hidden" aria-label="Investigator progression and achievements">
+    <section className="panel overflow-hidden" aria-label="Investigator progression and badges">
       <div className="panel-head">
         <span className="flex items-center gap-2">
           <Award className="h-4 w-4" strokeWidth={1.5} />
-          <span>Clearance &amp; achievements</span>
+          <span>Clearance &amp; 3 Team Badges (Solve any 3 of 7 mysteries)</span>
         </span>
         <span className="text-[13px] font-normal text-ink-3">
-          {progression.completedCount} of {progression.totalCount} verified · {progression.completionPct}%
+          {progression.completedCount} of {progression.totalCount} solved · {progression.completionPct}%
         </span>
       </div>
 
@@ -53,15 +53,18 @@ export default function ProgressionPanel({ progression = DEFAULT_PROGRESSION, on
               />
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-ink-3">
-              <span>Evidence solved: {progression.completedCount} / {progression.totalCount}</span>
               <span>
-                Unlocked: {progression.completedCount} · Locked: {progression.totalCount - progression.completedCount}
+                Mysteries solved: {progression.completedCount} / {progression.totalCount}
+                {progression.solvedIds?.length > 0 ? ` (${progression.solvedIds.join(', ')})` : ''}
+              </span>
+              <span>
+                Badges unlocked: {progression.completedCount} / {progression.totalCount}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Ultimate Doomsday Status Banner when all 7 solved */}
+        {/* Ultimate Doomsday Status Banner when 3 of 7 solved */}
         {progression.allSolved && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-accent/60 bg-[#06261b] px-4 py-3">
             <div className="flex items-center gap-2.5">
@@ -71,16 +74,16 @@ export default function ProgressionPanel({ progression = DEFAULT_PROGRESSION, on
                   DOOMSDAY PROTOCOL: ACTIVATED
                 </p>
                 <p className="text-xs text-ink-2">
-                  ALL SEVEN SIGNALS VERIFIED. THE ARCHIVE HAS BEEN EXPOSED.
+                  THREE SIGNALS VERIFIED. THE ARCHIVE HAS BEEN EXPOSED.
                 </p>
               </div>
             </div>
-            <span className="etag">700 / 700 XP</span>
+            <span className="etag">300 / 300 XP</span>
           </div>
         )}
 
-        {/* 7 Collectible Insignia Slots */}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {/* ONLY 3 Collectible Insignia Badges */}
+        <div className="grid gap-3 sm:grid-cols-3">
           {progression.achievements.map((ach) => (
             <button
               key={ach.id}
@@ -102,7 +105,7 @@ export default function ProgressionPanel({ progression = DEFAULT_PROGRESSION, on
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1.5">
-                  <span className="etag">{ach.id}</span>
+                  <span className="etag">BADGE {ach.tier}</span>
                   {ach.unlocked ? (
                     <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-ok">
                       <CheckCircle2 className="h-3 w-3" />
@@ -119,9 +122,7 @@ export default function ProgressionPanel({ progression = DEFAULT_PROGRESSION, on
                 <h5 className="mt-2 truncate font-mono text-xs font-semibold tracking-wide text-ink">
                   {ach.title}
                 </h5>
-                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-3">
-                  {ach.description}
-                </p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-3">{ach.description}</p>
               </div>
             </button>
           ))}

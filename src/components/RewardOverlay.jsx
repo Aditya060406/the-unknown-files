@@ -126,7 +126,7 @@ export default function RewardOverlay({
                 </div>
 
                 <div className="mt-5">
-                  <AchievementBadge id="E-07" unlocked size="lg" isUltimate />
+                  <AchievementBadge id="B-03" unlocked size="lg" isUltimate />
                 </div>
 
                 <h2 className="mt-5 font-display text-2xl font-bold tracking-wider text-ink sm:text-3xl">
@@ -134,11 +134,11 @@ export default function RewardOverlay({
                 </h2>
 
                 <p className="mt-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-                  ACHIEVEMENT UNLOCKED: THE FINAL TRUTH
+                  FINAL BADGE UNLOCKED: DOOMSDAY PROTOCOL (3/3)
                 </p>
 
                 <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-2">
-                  ALL SEVEN SIGNALS VERIFIED. THE ARCHIVE HAS BEEN EXPOSED.
+                  THREE SIGNALS VERIFIED. THE ARCHIVE HAS BEEN EXPOSED.
                 </p>
 
                 <div className="mt-6 grid w-full grid-cols-3 gap-2 rounded border border-line-strong bg-black/60 p-3 font-mono text-xs">

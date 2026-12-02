@@ -81,7 +81,7 @@ export default function OrganizerAnalyticsDashboard() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [sortMode, setSortMode] = useState('submission_asc'); // 'submission_asc' | 'winners' | 'duration_asc'
+  const [sortMode, setSortMode] = useState('winners'); // 'winners' | 'duration_asc' | 'submission_asc'
   const [deletingId, setDeletingId] = useState(null);
 
   const authorized = Boolean(orgToken);
@@ -343,8 +343,8 @@ export default function OrganizerAnalyticsDashboard() {
     { label: 'Currently Active', value: s.currentlyActiveTeams, icon: Activity },
     { label: 'Completed Teams', value: s.completedTeams, icon: CheckCircle2 },
     { label: 'Yet To Start', value: s.teamsYetToStart, icon: Clock },
-    { label: 'Average Score', value: `${s.averageScore} / 105`, icon: BarChart3 },
-    { label: 'Highest Score', value: `${s.highestScore} / 105`, icon: Trophy },
+    { label: 'Average Score', value: `${s.averageScore} / 45`, icon: BarChart3 },
+    { label: 'Highest Score', value: `${s.highestScore} / 45`, icon: Trophy },
     {
       label: 'Avg Completion Time',
       value: formatDuration(s.averageCompletionTimeSeconds),
@@ -450,9 +450,9 @@ export default function OrganizerAnalyticsDashboard() {
                   aria-label="Sort leaderboard"
                   className="input !w-auto !py-1.5 text-xs"
                 >
-                  <option value="winners">Sort: Winners (Badges ↓ · Time ↑)</option>
+                  <option value="winners">Sort: Winners (Badges ↓ · Time Taken ↑)</option>
+                  <option value="duration_asc">Sort: Time Taken ↑ (Fastest)</option>
                   <option value="submission_asc">Sort: Submission Time ↑ (Asc)</option>
-                  <option value="duration_asc">Sort: Fastest Duration ↑</option>
                 </select>
                 <select
                   value={statusFilter}
@@ -476,10 +476,10 @@ export default function OrganizerAnalyticsDashboard() {
                     <th>Rank</th>
                     <th>Team &amp; Roster</th>
                     <th>Status</th>
-                    <th>Badges Achieved</th>
+                    <th>Badges Achieved (Max 3)</th>
                     <th>Score &amp; XP</th>
-                    <th>Submission Time (Asc)</th>
-                    <th>Duration</th>
+                    <th>Time Taken</th>
+                    <th>Submission Time</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -522,7 +522,7 @@ export default function OrganizerAnalyticsDashboard() {
                           <td>
                             <div className="flex flex-wrap items-center gap-1">
                               <span className="font-mono text-xs font-bold text-ink">
-                                {badgeIds.length}/7
+                                {badgeIds.length}/3
                               </span>
                               {badgeIds.map((id) => (
                                 <span
@@ -532,20 +532,22 @@ export default function OrganizerAnalyticsDashboard() {
                                   {id}
                                 </span>
                               ))}
-                              {row.badgesAchieved?.allSolved && (
-                                <span className="rounded border border-[#ef4444]/50 bg-[#2a0a0a] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#fca5a5]">
-                                  DOOMSDAY
+                              {(row.badgesAchieved?.solvedMysteries || []).length > 0 && (
+                                <span className="font-mono text-[10px] text-ink-3">
+                                  ({row.badgesAchieved.solvedMysteries.join(', ')})
                                 </span>
                               )}
                             </div>
                           </td>
                           <td className="font-mono font-bold text-ink">
-                            {row.score} <span className="text-xs font-normal text-ink-3">/ 105 · {row.xp} XP</span>
+                            {row.score} <span className="text-xs font-normal text-ink-3">/ 45 · {row.xp} XP</span>
+                          </td>
+                          <td className="font-mono text-xs font-semibold text-ink">
+                            {formatDuration(row.durationSeconds)}
                           </td>
                           <td className="font-mono text-xs text-ink-2">
                             {formatDateTime(row.submittedAt)}
                           </td>
-                          <td className="font-mono text-xs">{formatDuration(row.durationSeconds)}</td>
                           <td onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center gap-1.5">
                               <button
@@ -604,7 +606,7 @@ export default function OrganizerAnalyticsDashboard() {
                       </p>
                     </div>
                     <span className="font-mono text-sm font-bold text-accent">
-                      {t.totalScore}/105
+                      {t.totalScore}/45
                     </span>
                   </button>
                 ))}
@@ -651,14 +653,14 @@ export default function OrganizerAnalyticsDashboard() {
                       <div>
                         <dt>Total Score</dt>
                         <dd className="font-mono font-bold text-accent">
-                          {selectedTeam.totalScore} / 105 ({selectedTeam.xp} XP)
+                          {selectedTeam.totalScore} / 45 ({selectedTeam.xp} XP)
                         </dd>
                       </div>
                       <div>
                         <dt>Badges Achieved</dt>
                         <dd className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-xs font-semibold text-ink">
-                            {selectedTeam.badgesAchieved?.count || 0} / 7
+                            {selectedTeam.badgesAchieved?.count || 0} / 3
                           </span>
                           {(selectedTeam.badgesAchieved?.titles || []).map((t) => (
                             <span

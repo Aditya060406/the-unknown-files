@@ -6,62 +6,44 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ANSWER_KEY_PATH = path.resolve(__dirname, 'answerKey.json');
 
+export const MAX_MYSTERIES = 3;
+export const MAX_BADGES = 3;
+export const MAX_SCORE = 45;
+export const MAX_XP = 300;
+
 export const RANKS = [
   { level: 0, minXp: 0, title: 'RECRUIT' },
   { level: 1, minXp: 100, title: 'FIELD INVESTIGATOR' },
-  { level: 2, minXp: 200, title: 'INTELLIGENCE ANALYST' },
-  { level: 3, minXp: 300, title: 'CYBER OPERATIVE' },
-  { level: 4, minXp: 400, title: 'ARCHIVE SPECIALIST' },
-  { level: 5, minXp: 500, title: 'BLACKSITE CLEARANCE' },
-  { level: 6, minXp: 600, title: 'SHADOW COMMANDER' },
-  { level: 7, minXp: 700, title: 'DOOMSDAY PROTOCOL' },
+  { level: 2, minXp: 200, title: 'CYBER OPERATIVE' },
+  { level: 3, minXp: 300, title: 'DOOMSDAY PROTOCOL' },
 ];
 
 export const ACHIEVEMENTS = [
   {
-    id: 'E-01',
-    title: 'THE IMPOSTOR',
-    description: 'Exposed the look-alike portal domain impersonating the official gateway.',
+    id: 'B-01',
+    tier: 1,
+    title: 'FIRST SIGNAL',
+    description: 'Verified 1 of 3 chosen mysteries from the archive.',
     xpReward: 100,
   },
   {
-    id: 'E-02',
-    title: 'IDENTITY CRISIS',
-    description: 'Uncovered the altered company charter, year, and headquarters.',
+    id: 'B-02',
+    tier: 2,
+    title: 'SHADOW BREACH',
+    description: 'Verified 2 of 3 chosen mysteries from the archive.',
     xpReward: 100,
   },
   {
-    id: 'E-03',
-    title: 'GHOST PERSONNEL',
-    description: 'Identified the fabricated investigator record and phantom node.',
-    xpReward: 100,
-  },
-  {
-    id: 'E-04',
-    title: 'SYSTEM COLLAPSE',
-    description: 'Proved the uptime bulletin hid a Level 4 breach and volume wipe.',
-    xpReward: 100,
-  },
-  {
-    id: 'E-05',
-    title: 'DARK TRANSMISSION',
-    description: 'Intercepted the unencrypted external data-export relay link.',
-    xpReward: 100,
-  },
-  {
-    id: 'E-06',
-    title: 'BROKEN TRUST',
-    description: 'Caught the expired, self-signed certificate behind the false seal.',
-    xpReward: 100,
-  },
-  {
-    id: 'E-07',
-    title: 'THE FINAL TRUTH',
-    description: 'Exposed the relabeled daytime surveillance photo and Zurich EXIF data.',
+    id: 'B-03',
+    tier: 3,
+    title: 'DOOMSDAY PROTOCOL',
+    description: 'Verified all 3 chosen mysteries. The archive has been exposed.',
     xpReward: 100,
     isUltimate: true,
   },
 ];
+
+const VALID_EVIDENCE_IDS = ['E-01', 'E-02', 'E-03', 'E-04', 'E-05', 'E-06', 'E-07'];
 
 export function loadAnswerKey() {
   const raw = fs.readFileSync(ANSWER_KEY_PATH, 'utf-8');
@@ -80,14 +62,16 @@ function getProgressionSecret() {
   );
 }
 
-export function signProgressionState(solvedIds) {
+export function signProgressionState(solvedEvidenceIds) {
   const cleanIds = Array.from(
     new Set(
-      (Array.isArray(solvedIds) ? solvedIds : [])
+      (Array.isArray(solvedEvidenceIds) ? solvedEvidenceIds : [])
         .map((id) => String(id).trim().toUpperCase())
-        .filter((id) => ACHIEVEMENTS.some((a) => a.id === id))
+        .filter((id) => VALID_EVIDENCE_IDS.includes(id))
     )
-  ).sort();
+  )
+    .sort()
+    .slice(0, MAX_MYSTERIES);
 
   const payload = Buffer.from(
     JSON.stringify({ caseId: 'UF-047', solvedIds: cleanIds }),
@@ -125,19 +109,26 @@ export function verifyProgressionToken(token) {
     if (parsed?.caseId !== 'UF-047' || !Array.isArray(parsed.solvedIds)) {
       return [];
     }
-    return parsed.solvedIds.filter((id) => ACHIEVEMENTS.some((a) => a.id === id));
+    return parsed.solvedIds
+      .filter((id) => VALID_EVIDENCE_IDS.includes(id))
+      .slice(0, MAX_MYSTERIES);
   } catch {
     return [];
   }
 }
 
-export function buildProgressionSnapshot(solvedIds) {
-  const cleanSet = new Set(
-    (solvedIds || []).filter((id) => ACHIEVEMENTS.some((a) => a.id === id))
-  );
-  const completedCount = cleanSet.size;
+export function buildProgressionSnapshot(solvedEvidenceIds) {
+  const cleanEvidence = Array.from(
+    new Set(
+      (solvedEvidenceIds || []).filter((id) => VALID_EVIDENCE_IDS.includes(id))
+    )
+  )
+    .sort()
+    .slice(0, MAX_MYSTERIES);
+
+  const completedCount = Math.min(MAX_MYSTERIES, cleanEvidence.length);
   const xp = completedCount * 100;
-  const maxXp = ACHIEVEMENTS.length * 100;
+  const maxXp = MAX_XP;
   const currentRank = RANKS[Math.min(completedCount, RANKS.length - 1)];
   const nextRank =
     completedCount < RANKS.length - 1 ? RANKS[completedCount + 1] : null;
@@ -150,13 +141,15 @@ export function buildProgressionSnapshot(solvedIds) {
     nextRank: nextRank ? nextRank.title : null,
     nextLevelXp: nextRank ? nextRank.minXp : maxXp,
     completedCount,
-    totalCount: ACHIEVEMENTS.length,
-    completionPct: Math.round((completedCount / ACHIEVEMENTS.length) * 100),
-    solvedIds: Array.from(cleanSet).sort(),
-    allSolved: completedCount === ACHIEVEMENTS.length,
+    totalCount: MAX_MYSTERIES,
+    badgesCount: completedCount,
+    totalBadges: MAX_BADGES,
+    completionPct: Math.round((completedCount / MAX_MYSTERIES) * 100),
+    solvedIds: cleanEvidence,
+    allSolved: completedCount >= MAX_MYSTERIES,
     achievements: ACHIEVEMENTS.map((ach) => ({
       ...ach,
-      unlocked: cleanSet.has(ach.id),
+      unlocked: completedCount >= ach.tier,
     })),
   };
 }
@@ -168,8 +161,12 @@ export function evaluateFindings(findingsInput, existingProgressToken = null) {
   if (Array.isArray(findingsInput)) {
     for (const entry of findingsInput) {
       if (!entry || typeof entry.evidenceId !== 'string') continue;
-      deduped.set(entry.evidenceId.trim().toUpperCase(), {
-        evidenceId: entry.evidenceId.trim().toUpperCase(),
+      const cleanId = entry.evidenceId.trim().toUpperCase();
+      if (!VALID_EVIDENCE_IDS.includes(cleanId)) continue;
+      // Only allow up to 3 chosen mysteries in any submission
+      if (!deduped.has(cleanId) && deduped.size >= MAX_MYSTERIES) continue;
+      deduped.set(cleanId, {
+        evidenceId: cleanId,
         verdict: String(entry.verdict || '').toLowerCase(),
         explanation: String(entry.explanation || '').trim(),
       });
@@ -178,7 +175,6 @@ export function evaluateFindings(findingsInput, existingProgressToken = null) {
 
   const previouslySolved = new Set(verifyProgressionToken(existingProgressToken));
   const updatedSolved = new Set(previouslySolved);
-  const newlyUnlockedIds = [];
 
   let totalScore = 0;
   let correctCount = 0;
@@ -198,7 +194,8 @@ export function evaluateFindings(findingsInput, existingProgressToken = null) {
       continue;
     }
 
-    const idCorrect = sub.verdict === item.expectedVerdict;
+    const canSolveMore = previouslySolved.has(item.id) || updatedSolved.size < MAX_MYSTERIES;
+    const idCorrect = canSolveMore && sub.verdict === item.expectedVerdict;
     const normalizedExp = sub.explanation.toLowerCase();
     const matchedKeywords = item.keywords.filter((kw) =>
       normalizedExp.includes(kw.toLowerCase())
@@ -207,12 +204,11 @@ export function evaluateFindings(findingsInput, existingProgressToken = null) {
       idCorrect && sub.explanation.length >= 10 && matchedKeywords.length >= 1;
 
     const points = (idCorrect ? 10 : 0) + (expCorrect ? 5 : 0);
-    totalScore += points;
+    totalScore = Math.min(MAX_SCORE, totalScore + points);
     if (idCorrect) {
       correctCount += 1;
-      if (!previouslySolved.has(item.id)) {
+      if (updatedSolved.size < MAX_MYSTERIES) {
         updatedSolved.add(item.id);
-        newlyUnlockedIds.push(item.id);
       }
     } else {
       incorrectCount += 1;
@@ -228,19 +224,22 @@ export function evaluateFindings(findingsInput, existingProgressToken = null) {
     });
   }
 
+  const prevBadgeCount = Math.min(MAX_BADGES, previouslySolved.size);
   const progression = buildProgressionSnapshot(Array.from(updatedSolved));
   const progressToken = signProgressionState(progression.solvedIds);
-  const newlyUnlocked = ACHIEVEMENTS.filter((a) => newlyUnlockedIds.includes(a.id));
+  const newlyUnlocked = ACHIEVEMENTS.filter(
+    (a) => a.tier > prevBadgeCount && a.tier <= progression.completedCount
+  );
 
   return {
     caseId: key.caseId,
     totalScore,
-    maxScore: key.maxScore,
+    maxScore: MAX_SCORE,
     submittedCount: deduped.size,
-    totalItems: key.items.length,
+    totalItems: MAX_MYSTERIES,
     correctCount,
     incorrectCount,
-    completionPct: Math.round((deduped.size / key.items.length) * 100),
+    completionPct: Math.min(100, Math.round((deduped.size / MAX_MYSTERIES) * 100)),
     breakdown,
     progression,
     newlyUnlocked,

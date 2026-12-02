@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pencil, Send, ShieldCheck, Trash2 } from 'lucide-react';
 import { EVIDENCE_ITEMS } from '../data/caseData';
-import { DEFAULT_PROGRESSION } from '../data/achievements';
+import { DEFAULT_PROGRESSION, MAX_MYSTERIES } from '../data/achievements';
 import { soundEngine } from '../utils/soundEngine';
 
 export default function InvestigationReport({
@@ -50,8 +50,24 @@ export default function InvestigationReport({
     setStatusMessage('');
   };
 
+  const loggedList = Object.values(findings).sort((a, b) =>
+    a.evidenceId.localeCompare(b.evidenceId)
+  );
+  const reachedCap = !findings[evidenceId] && loggedList.length >= MAX_MYSTERIES;
+  const solvedCapReached =
+    !progression.solvedIds?.includes(evidenceId) &&
+    (progression.solvedIds?.length || 0) >= MAX_MYSTERIES;
+  const blockedByLimit = reachedCap || solvedCapReached;
+
   const handleSave = (e) => {
     e.preventDefault();
+    if (blockedByLimit) {
+      soundEngine.playAlert();
+      setStatusMessage(
+        'You can only choose 3 mysteries out of 7. Remove one saved finding first or send your final report.'
+      );
+      return;
+    }
     if (explanation.trim().length < 8) {
       soundEngine.playAlert();
       setStatusMessage('The explanation is too short. Write what is incorrect and why.');
@@ -72,7 +88,7 @@ export default function InvestigationReport({
     const entries = Object.values(findings);
     if (entries.length === 0) {
       soundEngine.playAlert();
-      setStatusMessage('Record one or more findings before you send the report.');
+      setStatusMessage('Record 1 to 3 findings before you send the report.');
       return;
     }
 
@@ -82,17 +98,13 @@ export default function InvestigationReport({
     setSubmittingFinal(false);
   };
 
-  const loggedList = Object.values(findings).sort((a, b) =>
-    a.evidenceId.localeCompare(b.evidenceId)
-  );
-
   if (evaluationResult) {
     const rows = [
       ['Total score', `${evaluationResult.totalScore} of ${evaluationResult.maxScore}`],
-      ['Findings sent', `${evaluationResult.submittedCount} of ${evaluationResult.totalItems}`],
+      ['Mysteries reported', `${evaluationResult.submittedCount} of ${MAX_MYSTERIES}`],
+      ['Badges achieved', `${progression.completedCount} of 3`],
       ['Correct verdicts', evaluationResult.correctCount],
       ['Incorrect verdicts', evaluationResult.incorrectCount],
-      ['Items reported', `${evaluationResult.completionPct}%`],
       ['Investigator rank', `Level ${progression.level} · ${progression.rank}`],
       ['Total XP', `${progression.xp} of ${progression.maxXp} XP`],
     ];
@@ -149,11 +161,11 @@ export default function InvestigationReport({
     <div className="space-y-6">
       <div className="page-head">
         <div>
-          <h2>Report</h2>
-          <p>Record your findings. Then send the final report.</p>
+          <h2>Report (Pick Any 3 of 7)</h2>
+          <p>Solve any 3 mysteries of your choice out of E-01–E-07, then send the final report to record your team&apos;s completion time.</p>
         </div>
-        <p>
-          Findings: {loggedList.length} of {EVIDENCE_ITEMS.length}
+        <p className="font-mono text-sm">
+          Chosen: {Math.min(MAX_MYSTERIES, loggedList.length)} / {MAX_MYSTERIES} · Badges: {progression.completedCount}/3
         </p>
       </div>
 
@@ -217,7 +229,13 @@ export default function InvestigationReport({
 
             {statusMessage && <p role="status" className="note">{statusMessage}</p>}
 
-            <button type="submit" className="btn btn-primary">
+            {blockedByLimit && (
+              <p role="status" className="note !border-warn/50 !text-warn">
+                Maximum 3 mysteries reached ({progression.completedCount}/3 badges). Remove a saved draft or click &quot;Send the final report&quot; to finalize your team&apos;s time.
+              </p>
+            )}
+
+            <button type="submit" disabled={blockedByLimit} className="btn btn-primary">
               {findings[evidenceId] ? `Update finding ${evidenceId}` : `Save finding ${evidenceId}`}
             </button>
           </div>

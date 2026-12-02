@@ -28,7 +28,7 @@ import SidebarBadgesWidget from './components/SidebarBadgesWidget';
 import TeamRegistrationModal from './components/TeamRegistrationModal';
 import CornerLogos from './components/CornerLogos';
 import { CASE_META, EVIDENCE_ITEMS } from './data/caseData';
-import { DEFAULT_PROGRESSION } from './data/achievements';
+import { DEFAULT_PROGRESSION, MAX_MYSTERIES } from './data/achievements';
 import { soundEngine } from './utils/soundEngine';
 import { moveFocusSpatially, useDeviceMode } from './utils/useDeviceMode';
 
@@ -632,7 +632,7 @@ export default function App() {
     id === 'evidence'
       ? `${inspectedIds.length}/${EVIDENCE_ITEMS.length}`
       : id === 'report'
-      ? `${Object.keys(findings).length}/${EVIDENCE_ITEMS.length}`
+      ? `${Math.min(MAX_MYSTERIES, Object.keys(findings).length)}/${MAX_MYSTERIES}`
       : null;
 
   const openTab = (id) => {

@@ -17,11 +17,23 @@ function formatSubmissionTime(iso) {
   }
 }
 
+function formatDuration(seconds) {
+  if (seconds === null || seconds === undefined) return '—';
+  const s = Math.max(0, Number(seconds));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  if (m >= 60) {
+    const h = Math.floor(m / 60);
+    return `${h}h ${m % 60}m ${rem}s`;
+  }
+  return `${m}m ${rem}s`;
+}
+
 export default function LeaderboardModal({ isOpen, onClose }) {
   const [passkey, setPasskey] = useState('');
   const [sessionToken, setSessionToken] = useState('');
   const [snapshot, setSnapshot] = useState(null);
-  const [sortMode, setSortMode] = useState('submission_asc'); // 'submission_asc' | 'winners'
+  const [sortMode, setSortMode] = useState('winners'); // 'winners' | 'duration_asc' | 'submission_asc'
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState('');
@@ -115,6 +127,17 @@ export default function LeaderboardModal({ isOpen, onClose }) {
 
   const rows = useMemo(() => {
     const list = snapshot?.leaderboard || [];
+    if (sortMode === 'duration_asc') {
+      return [...list].sort((a, b) => {
+        const aHas = typeof a.durationSeconds === 'number';
+        const bHas = typeof b.durationSeconds === 'number';
+        if (aHas !== bHas) return aHas ? -1 : 1;
+        if (aHas && bHas && a.durationSeconds !== b.durationSeconds) {
+          return a.durationSeconds - b.durationSeconds;
+        }
+        return (b.badgesAchieved?.count || 0) - (a.badgesAchieved?.count || 0);
+      });
+    }
     if (sortMode === 'submission_asc') {
       return [...list].sort((a, b) => {
         if (a.submittedAt && b.submittedAt) {
@@ -126,6 +149,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
         return new Date(a.registeredAt).getTime() - new Date(b.registeredAt).getTime();
       });
     }
+    // Default 'winners': highest badges (max 3), highest score (max 45), fastest time taken
     return list;
   }, [snapshot, sortMode]);
 
@@ -143,7 +167,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
         <div className="panel-head">
           <h3 className="flex items-center gap-2">
             <Trophy className="h-4 w-4 text-accent" />
-            <span>Leaderboard · Submission Time &amp; Badges</span>
+            <span>Leaderboard · Badges Achieved &amp; Time Taken</span>
           </h3>
           <button
             type="button"
@@ -158,7 +182,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
         {!sessionToken ? (
           <form onSubmit={handleUnlock} className="max-w-md space-y-4 p-5">
             <p className="text-sm leading-relaxed text-ink-2">
-              This leaderboard is restricted. Enter the passkey to view team submission times in ascending order and badges achieved by each team. Passkey is required every time.
+              This leaderboard is restricted. Enter the passkey to view teams ranked by badges achieved (out of 3) and fastest time taken. Passkey is required every time.
             </p>
             <div>
               <label htmlFor="leaderboard-passkey" className="field-label">
@@ -191,21 +215,30 @@ export default function LeaderboardModal({ isOpen, onClose }) {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setSortMode('winners')}
+                  className={`btn !min-h-8 !px-3 !py-1 text-xs ${
+                    sortMode === 'winners' ? 'btn-primary' : ''
+                  }`}
+                >
+                  Winners (Badges ↓ · Time Taken ↑)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSortMode('duration_asc')}
+                  className={`btn !min-h-8 !px-3 !py-1 text-xs ${
+                    sortMode === 'duration_asc' ? 'btn-primary' : ''
+                  }`}
+                >
+                  Time Taken ↑ (Fastest)
+                </button>
+                <button
+                  type="button"
                   onClick={() => setSortMode('submission_asc')}
                   className={`btn !min-h-8 !px-3 !py-1 text-xs ${
                     sortMode === 'submission_asc' ? 'btn-primary' : ''
                   }`}
                 >
                   Submission Time ↑ (Asc)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSortMode('winners')}
-                  className={`btn !min-h-8 !px-3 !py-1 text-xs ${
-                    sortMode === 'winners' ? 'btn-primary' : ''
-                  }`}
-                >
-                  Winners (Badges ↓ · Time ↑)
                 </button>
               </div>
 
@@ -236,6 +269,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
                     <th>#</th>
                     <th>Team Name &amp; Members</th>
                     <th>Badges Achieved</th>
+                    <th>Time Taken</th>
                     <th>Submission Time</th>
                     <th>Status</th>
                     <th>Remove</th>
@@ -244,13 +278,15 @@ export default function LeaderboardModal({ isOpen, onClose }) {
                 <tbody>
                   {rows.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-sm text-ink-3">
+                      <td colSpan={7} className="py-8 text-center text-sm text-ink-3">
                         No teams registered yet.
                       </td>
                     </tr>
                   ) : (
                     rows.map((row, idx) => {
+                      const badgeCount = row.badgesAchieved?.count || 0;
                       const badgeIds = row.badgesAchieved?.ids || [];
+                      const solvedMysteries = row.badgesAchieved?.solvedMysteries || [];
                       return (
                         <tr key={row.teamId}>
                           <td className="font-mono font-bold text-accent">#{idx + 1}</td>
@@ -265,7 +301,7 @@ export default function LeaderboardModal({ isOpen, onClose }) {
                             <div className="flex flex-wrap items-center gap-1">
                               <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-ink">
                                 <Award className="h-3.5 w-3.5 text-accent" />
-                                {badgeIds.length}/7
+                                {badgeCount}/3
                               </span>
                               {badgeIds.map((id) => (
                                 <span
@@ -275,12 +311,15 @@ export default function LeaderboardModal({ isOpen, onClose }) {
                                   {id}
                                 </span>
                               ))}
-                              {row.badgesAchieved?.allSolved && (
-                                <span className="rounded border border-[#ef4444]/50 bg-[#2a0a0a] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#fca5a5]">
-                                  DOOMSDAY
+                              {solvedMysteries.length > 0 && (
+                                <span className="font-mono text-[10px] text-ink-3">
+                                  ({solvedMysteries.join(', ')})
                                 </span>
                               )}
                             </div>
+                          </td>
+                          <td className="font-mono text-xs font-semibold text-ink">
+                            {formatDuration(row.durationSeconds)}
                           </td>
                           <td className="font-mono text-xs text-ink-2">
                             {formatSubmissionTime(row.submittedAt)}

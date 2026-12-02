@@ -25,7 +25,8 @@ export default function CaseOverview({
     ['Archive recovered', CASE_META.recoveredDate],
     ['Round', CASE_META.roundLabel],
     ['Items examined', `${inspectedIds.length} of ${EVIDENCE_ITEMS.length}`],
-    ['Findings recorded', `${Object.keys(findings).length} of ${EVIDENCE_ITEMS.length}`],
+    ['Mysteries chosen', `${Math.min(3, Object.keys(findings).length)} of 3 (any 3 of 7)`],
+    ['Badges achieved', `${progression.completedCount} of 3 badges`],
     ['Investigator rank', `Level ${progression.level} · ${progression.rank}`],
     ['Experience', `${progression.xp} / ${progression.maxXp} XP`],
     ['Final report', submittedFinal ? 'Sent' : 'Not sent'],
@@ -79,7 +80,7 @@ export default function CaseOverview({
 
       <ProgressionPanel
         progression={progression}
-        onInspectItem={(id) => go('evidence', id)}
+        onInspectItem={() => go('evidence')}
       />
 
       <EvidenceRegister
